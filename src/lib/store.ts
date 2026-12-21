@@ -3,12 +3,13 @@ import {
   AD_DAYS, AD_PRICE, DAY, TOP_PRICE, seedAds, seedPayments, seedReports, seedRequests,
   type Ad, type AdRequest, type CatKey, type PayMethod, type Report, type RequestStatus,
 } from './data';
+import type { CatFilter } from './search';
 import { DEFAULT_OWNER, DEMO_ADMIN } from './config';
 
 export interface SearchAlert {
   id: string;
   q: string;
-  cat: CatKey | 'todo';
+  cat: CatFilter;
   district: string;
   createdAt: number;
   /** Última vez que el visitante revisó la alerta */
@@ -40,7 +41,7 @@ export interface Settings {
 }
 
 export interface State {
-  v: 2;
+  v: 3;
   ads: Ad[];
   requests: AdRequest[];
   reports: Report[];
@@ -53,7 +54,7 @@ export interface State {
   alerts: SearchAlert[];
 }
 
-const KEY = 'pregon:v2';
+const KEY = 'pregon:v3';
 const SESSION = 'pregon:admin';
 const listeners = new Set<() => void>();
 let state: State | null = null;
@@ -62,7 +63,7 @@ function initial(): State {
   const ads = seedAds();
   const now = Date.now();
   return {
-    v: 2,
+    v: 3,
     ads,
     requests: seedRequests(),
     reports: seedReports(),
@@ -85,12 +86,13 @@ function load(): State {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as State;
-      if (parsed?.v === 2 && Array.isArray(parsed.ads)) return parsed;
+      if (parsed?.v === 3 && Array.isArray(parsed.ads)) return parsed;
     }
   } catch {
     /* datos corruptos: se reinicia */
   }
   localStorage.removeItem('pregon:v1');
+  localStorage.removeItem('pregon:v2');
   const s = initial();
   persist(s);
   return s;

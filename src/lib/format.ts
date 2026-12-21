@@ -1,4 +1,5 @@
-import { DAY, HOUR, MIN, type Ad } from './data';
+import { CAT, DAY, HOUR, MIN, type Ad, type CatKey } from './data';
+import { PROMO_END, promoActive } from './config';
 
 const nf = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 0 });
 
@@ -74,3 +75,10 @@ export const url = (path: string) => {
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   return base + path;
 };
+
+/** Personas desaparecidas y mascotas perdidas: siempre gratis (ayuda social) */
+export const isSocial = (cat: CatKey) => Boolean(CAT[cat].free);
+/** Gratis ahora: ayuda social o periodo de lanzamiento (primeros 3 meses) */
+export const isFreeNow = (cat: CatKey, now = Date.now()) => isSocial(cat) || promoActive(now);
+export const promoEndLabel = () =>
+  PROMO_END.toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' });

@@ -3,6 +3,9 @@ import '../styles/global.css';
 import Icon from '../components/Icon';
 import HeaderActions from '../components/HeaderActions';
 import Toaster from '../components/Toaster';
+import AyudaSocial from '../components/AyudaSocial';
+import LogoMark from '../components/LogoMark.astro';
+import { promoActive } from '../lib/config';
 import { url } from '../lib/format';
 
 interface Props {
@@ -15,8 +18,8 @@ interface Props {
   admin?: boolean;
 }
 const {
-  title = 'Pregón — Clasificados del Valle',
-  description = 'Lo que se vende, se busca y se ofrece en el Valle Sagrado. Publica tu anuncio por S/ 5 durante 30 días.',
+  title = 'Faro Central — La luz que mueve el mercado',
+  description = 'Lo que se vende, se busca y se ofrece en el Valle Sagrado. Anuncios por S/ 5 durante 7 días, gratis los primeros 3 meses. Personas y mascotas perdidas, siempre gratis.',
   active = '',
   minimal = false,
   admin = false,
@@ -28,7 +31,7 @@ const cur = (k: string) => (active === k ? 'page' : undefined);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#111111" />
+    <meta name="theme-color" content="#001D3D" />
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -39,9 +42,12 @@ const cur = (k: string) => (active === k ? 'page' : undefined);
     <a href="#main" class="sr">Saltar al contenido</a>
     <header class="hdr">
       <div class="wrap hdr-in">
-        <a href={url('/')} class="logo" aria-label="Pregón, inicio">
-          <span class="logo-mark">P!</span>
-          <span class="logo-txt">PREGÓN</span>
+        <a href={url('/')} class="logo" aria-label="Faro Central, inicio">
+          <span class="logo-mark"><LogoMark /></span>
+          <span class="logo-words">
+            <span class="logo-txt">FARO CENTRAL</span>
+            <span class="logo-sub">LA LUZ QUE MUEVE EL MERCADO</span>
+          </span>
         </a>
         {!minimal && (
           <nav class="navl" aria-label="Principal">
@@ -55,7 +61,7 @@ const cur = (k: string) => (active === k ? 'page' : undefined);
           <HeaderActions client:only="react" />
           <a href={url('/anunciate')} class="btn-y wobble hide-m">
             <Icon name="plus" size={20} stroke={3} />
-            Anúnciate · S/ 5
+            {promoActive() ? 'Anúnciate gratis' : 'Anúnciate · S/ 5'}
           </a>
         </slot>
       </div>
@@ -68,14 +74,15 @@ const cur = (k: string) => (active === k ? 'page' : undefined);
     {!minimal && (
       <footer class="ftr">
         <div class="wrap ftr-in">
-          <span style="font-weight:900;font-size:22px">PREGÓN</span>
+          <a href={url('/')} class="logo" aria-label="Faro Central, inicio"><span class="logo-mark" style="width:40px;height:40px"><LogoMark /></span><span class="logo-words"><span class="logo-txt" style="font-size:20px">FARO CENTRAL</span><span class="logo-sub">LA LUZ QUE MUEVE EL MERCADO</span></span></a>
           <a href={url('/#como')}>Cómo funciona</a>
           <a href={url('/seguridad')}>Consejos de seguridad</a>
           <a href={url('/seguridad#terminos')}>Términos</a>
           <a href={url('/anunciate')}>Contacto</a>
           <span style="flex:1 1 20px"></span>
+          <span style="font-weight:800;font-style:italic;color:var(--y)">“La luz que mueve el mercado”</span>
           <span class="mono" style="font-size:13px">Hecho en Urubamba, Cusco</span>
-          <a href={url('/admin')} class="mono" style="font-size:12px;color:#777">Admin</a>
+          <a href={url('/admin')} class="mono" style="font-size:12px;color:#9fb3c8">Admin</a>
         </div>
       </footer>
     )}
@@ -88,6 +95,7 @@ const cur = (k: string) => (active === k ? 'page' : undefined);
       <a href={url('/guardados?s=alertas')}><Icon name="bell" size={24} />Alertas</a>
     </nav>)}
 
+    {!admin && <AyudaSocial client:only="react" />}
     <Toaster client:only="react" />
   </body>
 </html>

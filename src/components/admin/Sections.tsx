@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AD_DAYS, CAT, CATEGORIES, PAY_NAME, type Ad, type CatKey, type PayMethod, type RequestStatus } from '../../lib/data';
-import { daysLeft, fmtDate, fmtNum, fmtPrice, liveStatus, norm, timeAgo, url, waLink, type LiveStatus } from '../../lib/format';
+import { daysLeft, fmtDate, fmtNum, fmtPrice, isFreeNow, isSocial, liveStatus, norm, promoEndLabel, timeAgo, url, waLink, type LiveStatus } from '../../lib/format';
 import {
   boostAd, deleteAd, getState, patchAd, renewAd, resetDemo, resolveReport, setRequestStatus, setSettings, toast, useStore,
 } from '../../lib/store';
@@ -40,17 +40,19 @@ export function Requests({ go }: Nav) {
       {list.length === 0 && <div className="empty">No hay solicitudes en esta lista.</div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         {list.map((r, i) => {
-          const free = CAT[r.cat].free;
-          const msg = free
-            ? `Hola ${r.name.split(' ')[0]}, somos Pregón. Recibimos tu solicitud ${r.id} ("${r.title}"). Los anuncios de mascotas perdidas son gratis, lo publicamos en unos minutos. ¡Ojalá aparezca pronto!`
-            : `Hola ${r.name.split(' ')[0]}, somos Pregón. Recibimos tu solicitud ${r.id} ("${r.title}"). Para publicarlo por 30 días el costo es S/ ${settings.adPrice}. Puedes yapear al ${settings.ownerPhone} a nombre de ${settings.ownerName} y enviarnos la captura. ¿Deseas también destacarlo por S/ ${settings.topPrice} más?`;
+          const free = isFreeNow(r.cat);
+          const msg = isSocial(r.cat)
+            ? `Hola ${r.name.split(' ')[0]}, somos Faro Central. Recibimos tu solicitud ${r.id} ("${r.title}"). Los anuncios de personas desaparecidas y mascotas perdidas son gratis (ayuda social), lo publicamos en unos minutos. ¡Ojalá aparezca pronto!`
+            : free
+            ? `Hola ${r.name.split(' ')[0]}, somos Faro Central. Recibimos tu solicitud ${r.id} ("${r.title}"). Por nuestro lanzamiento tu anuncio es GRATIS por ${AD_DAYS} días (promoción válida hasta el ${promoEndLabel()}). Lo publicamos en unos minutos.`
+            : `Hola ${r.name.split(' ')[0]}, somos Faro Central. Recibimos tu solicitud ${r.id} ("${r.title}"). Para publicarlo por ${AD_DAYS} días el costo es S/ ${settings.adPrice}. Puedes yapear al ${settings.ownerPhone} a nombre de ${settings.ownerName} y enviarnos la captura. ¿Deseas también destacarlo por S/ ${settings.topPrice} más?`;
           return (
-            <article key={r.id} id={r.id} className="box" style={{ padding: 22, gap: 14, boxShadow: r.id === focus ? '6px 6px 0 var(--y), 6px 6px 0 3px #111' : '5px 5px 0 #111', animation: `fadeUp .4s ${i * 50}ms both` }}>
+            <article key={r.id} id={r.id} className="box" style={{ padding: 22, gap: 14, boxShadow: r.id === focus ? '6px 6px 0 var(--y), 6px 6px 0 3px var(--ink)' : '5px 5px 0 var(--ink)', animation: `fadeUp .4s ${i * 50}ms both` }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                 <span className="badge b-activo">{r.id}</span>
                 <span className="badge" style={{ background: '#fff' }}>{CAT[r.cat].short}</span>
                 {free && <span className="badge" style={{ background: 'var(--y)' }}>GRATIS</span>}
-                <span className="mono" style={{ fontSize: 12, color: '#555' }}>{timeAgo(r.createdAt).toUpperCase()} · {r.district.toUpperCase()}</span>
+                <span className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>{timeAgo(r.createdAt).toUpperCase()} · {r.district.toUpperCase()}</span>
               </div>
               <h3 style={{ fontSize: 22, fontWeight: 900 }}>{r.title}</h3>
               <p style={{ fontSize: 16, lineHeight: 1.5 }}>{r.desc}</p>
@@ -68,7 +70,7 @@ export function Requests({ go }: Nav) {
                   ))}
                 </div>
               )}
-              {r.note && <p style={{ fontSize: 14, padding: '8px 12px', background: '#fffbe0', border: '2px solid #111' }}><b>Nota:</b> {r.note}</p>}
+              {r.note && <p style={{ fontSize: 14, padding: '8px 12px', background: '#fffbe0', border: '2px solid var(--ink)' }}><b>Nota:</b> {r.note}</p>}
               {(r.status === 'nueva' || r.status === 'contactado') && (
                 <input className="inp" style={{ minHeight: 44, fontSize: 15 }} placeholder="Agregar nota interna (ej. pagará mañana)" value={notes[r.id] ?? ''}
                   onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })}
@@ -155,7 +157,7 @@ export function AdsAdmin({ go }: Nav) {
         {list.map(({ a, st }, i) => {
           const isLive = st === 'activo' || st === 'vence';
           const d = Math.max(0, daysLeft(a, now));
-          const free = CAT[a.cat].free;
+          const free = isSocial(a.cat);
           return (
             <article key={a.id} className="row" style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}>
               <Photo ad={a} label={CAT[a.cat].code} />
@@ -188,7 +190,7 @@ export function AdsAdmin({ go }: Nav) {
                 {isLive && <button type="button" className="act" onClick={() => { patchAd(a.id, { status: 'vendido', top: false }, `Cerraste “${a.title}”`); toast(free ? '¡Qué bien! Marcado como encontrado' : 'Marcado como vendido'); }}>{free ? 'Encontrado' : 'Vendido'}</button>}
                 {isLive && <button type="button" className="act" onClick={() => { patchAd(a.id, { status: 'pausado' }, `Pausaste “${a.title}”`); toast('Anuncio pausado (oculto)'); }}>Pausar</button>}
                 {(st === 'pausado' || st === 'vendido') && <button type="button" className="act" onClick={() => { patchAd(a.id, { status: 'activo' }, `Reactivaste “${a.title}”`); toast('Anuncio reactivado'); }}>Reactivar</button>}
-                <a className="act" href={waLink(a.seller.phone, `Hola ${a.seller.name.split(' ')[0]}, te escribimos de Pregón sobre tu anuncio "${a.title}".`)} target="_blank" rel="noopener" aria-label="WhatsApp al cliente" title="WhatsApp al cliente"><Icon name="wa" size={16} /></a>
+                <a className="act" href={waLink(a.seller.phone, `Hola ${a.seller.name.split(' ')[0]}, te escribimos de Faro Central sobre tu anuncio "${a.title}".`)} target="_blank" rel="noopener" aria-label="WhatsApp al cliente" title="WhatsApp al cliente"><Icon name="wa" size={16} /></a>
                 <button type="button" className="act danger" aria-label={`Eliminar ${a.title}`} title="Eliminar" onClick={() => setConfirm(a)}><Icon name="trash" size={16} /></button>
               </div>
               {st === 'vendido' && <span className="sold" aria-hidden="true">{free ? '¡ENCONTRADO!' : '¡VENDIDO!'}</span>}
@@ -271,7 +273,7 @@ export function Payments() {
         {byMethod.map((b) => (
           <div key={b.m} style={{ display: 'grid', gridTemplateColumns: '90px 1fr 110px', gap: 12, alignItems: 'center', fontSize: 15 }}>
             <b>{PAY_NAME[b.m]}</b>
-            <span style={{ height: 18, border: '2px solid #111', background: '#fff' }}><span className="fill" style={{ width: `${(b.s / max) * 100}%`, background: b.m === 'yape' ? '#742284' : b.m === 'plin' ? '#00b4c5' : '#111' }} /></span>
+            <span style={{ height: 18, border: '2px solid var(--ink)', background: '#fff' }}><span className="fill" style={{ width: `${(b.s / max) * 100}%`, background: b.m === 'yape' ? '#742284' : b.m === 'plin' ? '#00b4c5' : 'var(--ink)' }} /></span>
             <span className="mono" style={{ fontWeight: 700, textAlign: 'right' }}>S/ {b.s} · {b.n}</span>
           </div>
         ))}
@@ -282,7 +284,7 @@ export function Payments() {
           <div key={p.id} className="line" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <b>{p.concept}</b>
-              <span className="mono" style={{ fontSize: 12, color: '#555' }}>
+              <span className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>
                 {fmtDate(p.at).toUpperCase()} · {PAY_NAME[p.method].toUpperCase()}{p.op ? ` · OP ${p.op}` : ''} · {p.adId}
               </span>
             </span>
@@ -311,10 +313,10 @@ export function Reports({ go }: Nav) {
         {list.map((r) => {
           const ad = ads.find((a) => a.id === r.adId);
           return (
-            <article key={r.id} className="box" style={{ padding: 22, gap: 10, opacity: r.resolved ? 0.6 : 1, boxShadow: r.resolved ? 'none' : '5px 5px 0 #111' }}>
+            <article key={r.id} className="box" style={{ padding: 22, gap: 10, opacity: r.resolved ? 0.6 : 1, boxShadow: r.resolved ? 'none' : '5px 5px 0 var(--ink)' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                 <span className="badge" style={{ background: r.resolved ? '#fff' : 'var(--orange)' }}>{r.resolved ? 'RESUELTO' : 'ABIERTO'}</span>
-                <span className="mono" style={{ fontSize: 12, color: '#555' }}>{r.adId} · {timeAgo(r.createdAt).toUpperCase()}</span>
+                <span className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>{r.adId} · {timeAgo(r.createdAt).toUpperCase()}</span>
               </div>
               <h3 style={{ fontSize: 19, fontWeight: 800 }}>{ad?.title ?? 'Anuncio eliminado'}</h3>
               <p style={{ fontSize: 16 }}><b>{r.reason}.</b> {r.detail}</p>

@@ -10,13 +10,13 @@ const tips = [
   ['Mascotas perdidas', 'No pagues recompensas por adelantado. Pide una foto o video actual del animal.'],
 ];
 ---
-<Layout title="Consejos de seguridad — Pregón">
+<Layout title="Consejos de seguridad — Faro Central">
   <section class="wrap" style="padding-top:48px;padding-bottom:64px;display:flex;flex-direction:column;gap:32px">
     <p class="kicker">TRATA SEGURO</p>
     <h1 class="h-xl rise" style="max-width:16ch">Compra y vende sin sustos.</h1>
     <div class="steps">
       {tips.map(([t, d], i) => (
-        <div class="box" style={i === 1 ? 'background:#FFD400' : ''}>
+        <div class="box" style={i === 1 ? 'background:var(--y)' : ''}>
           <span class="mono" style="font-size:40px;font-weight:700;line-height:1">{String(i + 1).padStart(2, '0')}</span>
           <h2 style="font-size:24px">{t}</h2>
           <p style="font-size:17px;line-height:1.45">{d}</p>
@@ -26,9 +26,9 @@ const tips = [
     <section id="terminos" class="box" style="scroll-margin-top:90px">
       <h2>Términos de uso</h2>
       <p style="font-size:16px;line-height:1.55;max-width:75ch">
-        Pregón es un tablón de anuncios: no participamos en las ventas ni cobramos comisión. Cada anunciante es responsable
+        Faro Central es un tablón de anuncios: no participamos en las ventas ni cobramos comisión. Cada anunciante es responsable
         de lo que publica. Retiramos anuncios reportados que sean engañosos, ofensivos o ilegales. El pago de S/ 5 cubre
-        30 días de publicación y no es reembolsable una vez publicado el anuncio.
+        7 días de publicación (gratis durante los primeros 3 meses del lanzamiento; personas desaparecidas y mascotas perdidas siempre gratis) y no es reembolsable una vez publicado el anuncio.
       </p>
     </section>
     <a href={url('/')} class="btn-y" style="align-self:flex-start">Volver a los anuncios</a>

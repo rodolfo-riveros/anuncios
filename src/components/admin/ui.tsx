@@ -60,9 +60,9 @@ export function PayModal({
 }
 
 export function Stat({ k, v, tone = 'w', delay = 0 }: { k: string; v: string; tone?: 'w' | 'k' | 'y'; delay?: number }) {
-  const bg = tone === 'k' ? '#111' : tone === 'y' ? 'var(--y)' : '#fff';
+  const bg = tone === 'k' ? 'var(--ink)' : tone === 'y' ? 'var(--y)' : '#fff';
   return (
-    <div className="stat" style={{ background: bg, color: tone === 'k' ? '#fff' : '#111', animationDelay: `${delay}s`, boxShadow: tone === 'y' ? '5px 5px 0 #111' : undefined }}>
+    <div className="stat" style={{ background: bg, color: tone === 'k' ? '#fff' : 'var(--ink)', animationDelay: `${delay}s`, boxShadow: tone === 'y' ? '5px 5px 0 var(--ink)' : undefined }}>
       <span className="k" style={{ color: tone === 'k' ? 'var(--y)' : undefined }}>{k}</span>
       <span className="v" style={{ fontSize: 44 }}>{v}</span>
     </div>
@@ -90,7 +90,7 @@ export function Bars({ data, labels, height = 180, fmt = String }: { data: numbe
   const max = Math.max(1, ...data);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', height, borderBottom: '3px solid #111' }}>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', height, borderBottom: '3px solid var(--ink)' }}>
         {data.map((v, i) => (
           <div key={i} style={{ flex: 1, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 6 }}>
             <span className="mono" style={{ textAlign: 'center', fontSize: 11, fontWeight: 700 }}>{fmt(v)}</span>

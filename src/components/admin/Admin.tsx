@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DAY } from '../../lib/data';
+import { AD_DAYS, DAY } from '../../lib/data';
 import { daysLeft, fmtNum, liveStatus, timeAgo, url } from '../../lib/format';
 import { startSimulation } from '../../lib/sim';
 import { isAdmin, login, logout, renewAd, setSettings, toast, useStore } from '../../lib/store';
@@ -37,7 +37,7 @@ function Login({ onOk }: { onOk: () => void }) {
     <div className="wrap" style={{ padding: '64px 16px 96px', display: 'flex', justifyContent: 'center' }}>
       <form
         className="box fadein"
-        style={{ width: 'min(440px, 100%)', boxShadow: '10px 10px 0 #111', gap: 18 }}
+        style={{ width: 'min(440px, 100%)', boxShadow: '10px 10px 0 var(--ink)', gap: 18 }}
         onSubmit={(e) => {
           e.preventDefault();
           if (login(u, p)) onOk();
@@ -107,7 +107,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
               </button>
             );
           })}
-          <div style={{ borderTop: '3px solid #111', margin: '8px 0' }} className="hide-m" />
+          <div style={{ borderTop: '3px solid var(--ink)', margin: '8px 0' }} className="hide-m" />
           <button type="button" className={`nav ${simulate ? 'on' : ''}`} onClick={() => { setSettings({ simulate: !simulate }); toast(simulate ? 'Simulación detenida' : 'Simulación en vivo activada'); }} title="Simula visitas, clics y solicitudes">
             <span style={{ width: 12, height: 12, borderRadius: '50%', background: simulate ? '#25D366' : '#bbb', boxShadow: simulate ? '0 0 0 3px rgba(37,211,102,.35)' : 'none', flex: 'none' }} className={simulate ? 'ping-dot' : ''} />
             {simulate ? 'Simulación: ON' : 'Simulación: OFF'}
@@ -190,7 +190,7 @@ function Summary({ go }: Nav) {
       </div>
 
       {!settings.simulate && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, padding: '18px 22px', border: '3px dashed #111', background: '#fffbe0' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, padding: '18px 22px', border: '3px dashed var(--ink)', background: '#fffbe0' }}>
           <Icon name="eye" size={28} />
           <p style={{ flex: '1 1 300px', fontSize: 16 }}>
             <b>¿Quieres ver el sitio “en vivo”?</b> Activa la simulación: llegarán visitas, clics a WhatsApp y solicitudes nuevas de clientes ficticios.
@@ -227,7 +227,7 @@ function Summary({ go }: Nav) {
             <div key={r.id} className="line" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
               <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, flex: '1 1 200px' }}>
                 <b>{r.title}</b>
-                <span className="mono" style={{ fontSize: 12, color: '#555' }}>{r.id} · {r.name} · {timeAgo(r.createdAt).toUpperCase()}</span>
+                <span className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>{r.id} · {r.name} · {timeAgo(r.createdAt).toUpperCase()}</span>
               </span>
               <button type="button" className="act k" onClick={() => go('solicitudes', { ver: r.id })}>Atender</button>
             </div>
@@ -249,13 +249,13 @@ function Summary({ go }: Nav) {
       {soon.length > 0 && (
         <section className="box" style={{ padding: 24, gap: 12 }}>
           <h2 style={{ fontSize: 22 }}>Por vencer o vencidos</h2>
-          <p style={{ fontSize: 14, color: '#444' }}>Escríbeles para ofrecer la renovación de S/ {settings.adPrice}.</p>
+          <p style={{ fontSize: 14, color: 'var(--muted)' }}>Escríbeles para ofrecer la renovación de S/ {settings.adPrice}.</p>
           {soon.map(({ a }) => {
             const d = daysLeft(a, now);
             return (
               <div key={a.id} className="line" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
                 <span style={{ flex: '1 1 220px' }}><b>{a.title}</b><br /><span className="mono" style={{ fontSize: 12 }}>{a.id} · {a.seller.name} · {d > 0 ? `VENCE EN ${d} DÍA${d === 1 ? '' : 'S'}` : 'VENCIDO'}</span></span>
-                <a className="act" target="_blank" rel="noopener" href={`https://wa.me/51${a.seller.phone}?text=${encodeURIComponent(`Hola ${a.seller.name.split(' ')[0]}, tu anuncio "${a.title}" en Pregón ${d > 0 ? `vence en ${d} días` : 'ya venció'}. ¿Deseas renovarlo por S/ ${settings.adPrice} y 30 días más?`)}`}>
+                <a className="act" target="_blank" rel="noopener" href={`https://wa.me/51${a.seller.phone}?text=${encodeURIComponent(`Hola ${a.seller.name.split(' ')[0]}, tu anuncio "${a.title}" en Faro Central ${d > 0 ? `vence en ${d} días` : 'ya venció'}. ¿Deseas renovarlo por S/ ${settings.adPrice} y ${AD_DAYS} días más?`)}`}>
                   <Icon name="wa" size={16} />Avisar
                 </a>
                 <button type="button" className="act k" onClick={() => setRenew(a.id)}>Renovar</button>
@@ -266,8 +266,8 @@ function Summary({ go }: Nav) {
       )}
 
       {renew && (
-        <PayModal title="Renovar 30 días" amount={settings.adPrice} onClose={() => setRenew(null)}
-          onConfirm={(m) => { renewAd(renew, m); setRenew(null); toast('Renovado por 30 días'); }} />
+        <PayModal title={`Renovar ${AD_DAYS} días`} amount={settings.adPrice} onClose={() => setRenew(null)}
+          onConfirm={(m) => { renewAd(renew, m); setRenew(null); toast(`Renovado por ${AD_DAYS} días`); }} />
       )}
     </>
   );

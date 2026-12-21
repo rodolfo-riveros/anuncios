@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 
 const PIN = L.divIcon({
   className: 'pin-icon',
-  html: '<svg width="44" height="52" viewBox="0 0 24 28"><path d="M12 27s-10-8.5-10-15a10 10 0 0 1 20 0c0 6.5-10 15-10 15z" fill="#111"/><circle cx="12" cy="12" r="4" fill="#FFD400"/></svg>',
+  html: '<svg width="44" height="52" viewBox="0 0 24 28"><path d="M12 27s-10-8.5-10-15a10 10 0 0 1 20 0c0 6.5-10 15-10 15z" fill="#001D3D"/><circle cx="12" cy="12" r="4" fill="#FFC300"/></svg>',
   iconSize: [44, 52],
   iconAnchor: [22, 52],
 });
@@ -47,10 +47,10 @@ export default function MapView({
     }).addTo(m);
     circle.current = L.circle([lat, lng], {
       radius: APPROX_R,
-      color: '#111',
+      color: '#001D3D',
       weight: 3,
       dashArray: '8 6',
-      fillColor: '#FFD400',
+      fillColor: '#FFC300',
       fillOpacity: 0.3,
     });
     marker.current = L.marker([lat, lng], { icon: PIN, draggable: Boolean(onMove), keyboard: true, title: 'Ubicación' });

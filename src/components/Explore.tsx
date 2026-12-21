@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CAT, CATEGORIES, DISTRICTS, TICKER_TAG, AD_PRICE, type CatKey } from '../lib/data';
-import { isPublic, url } from '../lib/format';
-import { EMPTY, alertLabel, filtersFromUrl, filtersToQuery, search, type Filters, type Sort } from '../lib/search';
+import { CAT, CATEGORIES, DISTRICTS, TICKER_TAG, AD_DAYS, AD_PRICE } from '../lib/data';
+import { isPublic, promoEndLabel, url } from '../lib/format';
+import { promoActive } from '../lib/config';
+import { EMPTY, alertLabel, filtersFromUrl, filtersToQuery, search, type CatFilter, type Filters, type Sort } from '../lib/search';
 import { addAlert, toast, useStore } from '../lib/store';
 import AdCard, { MiniCard } from './AdCard';
 import Icon from './Icon';
@@ -53,6 +54,7 @@ export default function Explore() {
       if (f.district && a.district !== f.district) continue;
       c.todo!++;
       c[a.cat] = (c[a.cat] ?? 0) + 1;
+      if (CAT[a.cat].free) c.social = (c.social ?? 0) + 1;
     }
     return c;
   }, [ads, f.district]);
@@ -71,7 +73,8 @@ export default function Explore() {
   const set = (ch: Partial<Filters>) => setF((o) => ({ ...o, ...ch }));
   const hasFilters = f.q || f.cat !== 'todo' || f.district || f.min || f.max || f.fotos;
   const alreadyAlert = alerts.some((a) => a.q === f.q && a.cat === f.cat && a.district === f.district);
-  const title = f.cat === 'todo' ? (f.q ? `Resultados para “${f.q}”` : 'Todos los anuncios') : CAT[f.cat].name;
+  const title = f.cat === 'todo' ? (f.q ? `Resultados para “${f.q}”` : 'Todos los anuncios') : f.cat === 'social' ? 'Ayuda social: personas y mascotas perdidas' : CAT[f.cat].name;
+  const promo = promoActive(now);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,6 +104,7 @@ export default function Explore() {
       <section className="wrap" style={{ paddingTop: 48, paddingBottom: 32 }}>
         <div className="hero">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24, justifyContent: 'center' }}>
+            <p className="slogan">La luz que mueve el mercado</p>
             <p className="kicker">URUBAMBA · VALLE SAGRADO · CUSCO</p>
             <h1 className="h-xl rise">Lo que se vende, se busca y se ofrece en el Valle.</h1>
             <form role="search" className="searchbar" onSubmit={submit}>
@@ -129,20 +133,23 @@ export default function Explore() {
               </div>
               <button type="submit">Buscar</button>
             </form>
-            <p className="mono hide-m" style={{ fontSize: 12, color: '#555' }}>
-              Tip: presiona <kbd style={{ border: '2px solid #111', padding: '0 5px', background: '#fff' }}>/</kbd> para buscar desde cualquier parte.
+            <p className="mono hide-m" style={{ fontSize: 12, color: 'var(--muted)' }}>
+              Tip: presiona <kbd style={{ border: '2px solid var(--ink)', padding: '0 5px', background: '#fff' }}>/</kbd> para buscar desde cualquier parte.
             </p>
           </div>
           <div className="promo">
-            <p className="mono" style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.08em' }}>TU ANUNCIO AQUÍ</p>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+            <p className="mono" style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.08em' }}>
+              {promo ? `LANZAMIENTO · GRATIS HASTA EL ${promoEndLabel().toUpperCase()}` : 'TU ANUNCIO AQUÍ'}
+            </p>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+              {promo && <s style={{ fontSize: 40, fontWeight: 900, opacity: 0.55 }}>S/{AD_PRICE}</s>}
               <span className="stamp" style={{ fontSize: 104, fontWeight: 900, lineHeight: 0.85, letterSpacing: '-0.05em' }}>
-                S/{AD_PRICE}
+                {promo ? 'S/0' : `S/${AD_PRICE}`}
               </span>
-              <span style={{ fontSize: 20, fontWeight: 800 }}>por 30 días</span>
+              <span style={{ fontSize: 20, fontWeight: 800 }}>por {AD_DAYS} días</span>
             </div>
             <ul className="checks">
-              {['Hasta 10 fotos en galería', 'Ubicación en el mapa', 'Te escriben directo a tu WhatsApp', 'Mascotas perdidas: ¡gratis!'].map((t) => (
+              {[promo ? 'Los primeros 3 meses todo es gratis' : 'Hasta 10 fotos en galería', 'Ubicación en el mapa', 'Te escriben directo a tu WhatsApp', 'Personas y mascotas perdidas: ¡siempre gratis!'].map((t) => (
                 <li key={t}><Icon name="check" size={20} stroke={3} />{t}</li>
               ))}
             </ul>
@@ -153,13 +160,13 @@ export default function Explore() {
 
       <section aria-label="Categorías" className="wrap" style={{ paddingTop: 8, paddingBottom: 16 }}>
         <div className="cats">
-          {[{ key: 'todo' as const, name: 'Todo' }, ...CATEGORIES].map((c) => (
+          {[{ key: 'todo' as const, name: 'Todo' }, { key: 'social' as const, name: 'Ayuda social' }, ...CATEGORIES].map((c) => (
             <button
               key={c.key}
               type="button"
-              className={`chip ${f.cat === c.key ? 'on' : ''}`}
+              className={`chip ${f.cat === c.key ? 'on' : ''} ${c.key === 'social' ? 'chip-social' : ''}`}
               aria-pressed={f.cat === c.key}
-              onClick={() => set({ cat: c.key as CatKey | 'todo' })}
+              onClick={() => set({ cat: c.key as CatFilter })}
             >
               <Icon name={c.key} size={20} stroke={2.2} />
               {c.name}

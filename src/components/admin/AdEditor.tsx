@@ -3,7 +3,7 @@ import {
   AD_DAYS, CAT, CATEGORIES, DAY, DISTRICTS, PAY_NAME, districtByName,
   type Ad, type AdRequest, type CatKey, type Currency, type PayMethod,
 } from '../../lib/data';
-import { fmtDate, fmtPrice, url, waLink } from '../../lib/format';
+import { fmtDate, fmtPrice, isFreeNow, isSocial, promoEndLabel, url, waLink } from '../../lib/format';
 import { compressImage } from '../../lib/images';
 import { addPayment, getAd, getState, nextAdId, setRequestStatus, toast, upsertAd, useStore } from '../../lib/store';
 import Icon from '../Icon';
@@ -109,7 +109,8 @@ export default function AdEditor({
   const fileRef = useRef<HTMLInputElement>(null);
   const boxRef = useRef<HTMLElement>(null);
 
-  const free = Boolean(CAT[f.cat].free);
+  const social = isSocial(f.cat);
+  const free = isFreeNow(f.cat);
   const alreadyPaid = Boolean(editing && editing.status !== 'pend');
   const needsPay = !alreadyPaid;
   const lastStep = needsPay ? 4 : 3;
@@ -271,7 +272,7 @@ export default function AdEditor({
           const cur = n === step;
           const past = n < step;
           return (
-            <li key={l} style={{ background: cur ? 'var(--y)' : past ? '#111' : '#fff', color: past ? '#fff' : '#111' }} aria-current={cur ? 'step' : undefined}>
+            <li key={l} style={{ background: cur ? 'var(--y)' : past ? 'var(--ink)' : '#fff', color: past ? '#fff' : 'var(--ink)' }} aria-current={cur ? 'step' : undefined}>
               <button type="button" disabled={!past || step === 5} onClick={() => setStep(n)} style={{ opacity: 1 }}>
                 <span className="mono" style={{ fontSize: 22, fontWeight: 700 }}>{past ? '✓' : '0' + n}</span>
                 <span style={{ fontWeight: 800, fontSize: 16 }}>{l}</span>
@@ -282,7 +283,7 @@ export default function AdEditor({
       </ol>
 
       <div className="wrap2">
-        <section ref={boxRef} className="stepbox box" key={step} style={{ boxShadow: '8px 8px 0 #111', padding: 32, gap: 24, minWidth: 0, scrollMarginTop: 100 }}>
+        <section ref={boxRef} className="stepbox box" key={step} style={{ boxShadow: '8px 8px 0 var(--ink)', padding: 32, gap: 24, minWidth: 0, scrollMarginTop: 100 }}>
           {step === 1 && (
             <>
               <h2 style={{ fontSize: 28 }}>Categoría</h2>
@@ -295,7 +296,7 @@ export default function AdEditor({
                       <Icon name={c.key} size={22} stroke={2.2} />
                     </span>
                     <span>{c.name}</span>
-                    {c.free && <span className="mono" style={{ fontSize: 11, fontWeight: 700, background: 'var(--y)', color: '#111', padding: '2px 6px' }}>GRATIS</span>}
+                    {c.free && <span className="mono" style={{ fontSize: 11, fontWeight: 700, background: 'var(--y)', color: 'var(--ink)', padding: '2px 6px' }}>GRATIS</span>}
                   </button>
                 ))}
               </div>
@@ -347,7 +348,7 @@ export default function AdEditor({
                   {f.photos.map((p, i) => (
                     <div key={i} className="ph pslot">
                       <img src={p} alt={`Foto ${i + 1}`} />
-                      {i === 0 && <span className="mono" style={{ position: 'absolute', top: 6, left: 6, zIndex: 2, background: 'var(--y)', border: '2px solid #111', padding: '2px 6px', fontSize: 11, fontWeight: 700 }}>PORTADA</span>}
+                      {i === 0 && <span className="mono" style={{ position: 'absolute', top: 6, left: 6, zIndex: 2, background: 'var(--y)', border: '2px solid var(--ink)', padding: '2px 6px', fontSize: 11, fontWeight: 700 }}>PORTADA</span>}
                       <div className="ops">
                         {i > 0 && <button type="button" title="Hacer portada" aria-label={`Hacer portada la foto ${i + 1}`} onClick={() => movePhoto(i, 0)}><Icon name="star" size={14} /></button>}
                         {i > 0 && <button type="button" title="Mover a la izquierda" aria-label={`Mover foto ${i + 1} a la izquierda`} onClick={() => movePhoto(i, i - 1)}><Icon name="left" size={14} stroke={3} /></button>}
@@ -379,7 +380,7 @@ export default function AdEditor({
                   {DISTRICTS.map((d) => <option key={d.name}>{d.name}</option>)}
                 </select>
               </label>
-              <div style={{ position: 'relative', border: '3px solid #111' }}>
+              <div style={{ position: 'relative', border: '3px solid var(--ink)' }}>
                 <MapView lat={f.lat} lng={f.lng} exact={f.exact} height={300} zoom={14} onMove={(lat, lng) => set({ lat, lng })} />
                 <span className="map-tag" style={{ left: 14, bottom: 14, fontSize: 12 }}>TOCA EL MAPA O ARRASTRA EL PIN</span>
               </div>
@@ -409,7 +410,7 @@ export default function AdEditor({
           {step === 4 && (
             <>
               <h2 style={{ fontSize: 28 }}>Registrar el cobro</h2>
-              <p style={{ fontSize: 16 }}>¿Cómo pagó {f.name || 'el cliente'}? {free && 'Las mascotas perdidas se publican gratis.'}</p>
+              <p style={{ fontSize: 16 }}>¿Cómo pagó {f.name || 'el cliente'}? {social ? 'Las personas desaparecidas y mascotas perdidas se publican gratis (ayuda social).' : free ? `Lanzamiento: todos los anuncios son gratis hasta el ${promoEndLabel()}.` : ''}</p>
               <div className="pays">
                 {PAYS.filter(([k]) => !free || k === 'gratis' || k === 'pendiente').map(([k, name, sub]) => (
                   <button key={k} type="button" className={`tile ${pay === k ? 'on' : ''}`} style={{ minHeight: 84 }} aria-pressed={pay === k} onClick={() => setPay(k)}>
@@ -434,7 +435,7 @@ export default function AdEditor({
                 </label>
               )}
               {pay === 'pendiente' && (
-                <p style={{ padding: 14, border: '3px dashed #111', fontWeight: 700 }}>
+                <p style={{ padding: 14, border: '3px dashed var(--ink)', fontWeight: 700 }}>
                   El anuncio quedará guardado como <b>pendiente de pago</b> y no se verá en la portada hasta que registres el cobro.
                 </p>
               )}
@@ -443,7 +444,7 @@ export default function AdEditor({
 
           {step === 5 && done && (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 18, padding: '12px 0' }}>
-              <span className="pop" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 88, height: 88, background: 'var(--y)', border: '3px solid #111', boxShadow: '5px 5px 0 #111' }}>
+              <span className="pop" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 88, height: 88, background: 'var(--y)', border: '3px solid var(--ink)', boxShadow: '5px 5px 0 var(--ink)' }}>
                 <Icon name="check" size={48} stroke={3.4} />
               </span>
               <h2 style={{ fontSize: 40, letterSpacing: '-0.03em', lineHeight: 1 }}>
@@ -458,7 +459,7 @@ export default function AdEditor({
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                 {done.status !== 'pend' && (
                   <a className="cbtn" style={{ background: 'var(--wa)', padding: '0 20px' }} target="_blank" rel="noopener"
-                    href={waLink(done.seller.phone, `Hola ${done.seller.name.split(' ')[0]}, ¡tu anuncio ya está publicado en Pregón! 🎉\n"${done.title}"\n${adLink}\nEstará visible hasta el ${fmtDate(done.expiresAt)}.`)}>
+                    href={waLink(done.seller.phone, `Hola ${done.seller.name.split(' ')[0]}, ¡tu anuncio ya está publicado en Faro Central! 🎉\n"${done.title}"\n${adLink}\nEstará visible hasta el ${fmtDate(done.expiresAt)}.`)}>
                     <Icon name="wa" size={20} />Enviar enlace al cliente
                   </a>
                 )}
@@ -469,7 +470,7 @@ export default function AdEditor({
           )}
 
           {step < 5 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, borderTop: '3px solid #111', paddingTop: 22 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, borderTop: '3px solid var(--ink)', paddingTop: 22 }}>
               {step > 1 ? <button type="button" className="btn-w" onClick={() => setStep(step - 1)}>Atrás</button> : <span />}
               <button type="button" className="btn-y" onClick={next} disabled={busy}>
                 {step < lastStep
@@ -518,8 +519,8 @@ export default function AdEditor({
             </div>
           )}
           {needsPay && (
-            <div style={{ background: '#111', color: '#fff', border: '3px solid #111', padding: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <Line l={`Anuncio por ${AD_DAYS} días`} r={free ? 'Gratis' : pay === 'gratis' ? 'Cortesía' : `S/ ${settings.adPrice}.00`} />
+            <div style={{ background: 'var(--ink)', color: '#fff', border: '3px solid var(--ink)', padding: 24, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <Line l={`Anuncio por ${AD_DAYS} días`} r={free ? (social ? 'Gratis · ayuda social' : 'Gratis · lanzamiento') : pay === 'gratis' ? 'Cortesía' : `S/ ${settings.adPrice}.00`} />
               {boost && !free && pay !== 'gratis' && <Line l="Destacado" r={`S/ ${settings.topPrice}.00`} />}
               {pay !== 'pendiente' && pay !== 'gratis' && <Line l="Método" r={PAY_NAME[pay]} />}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderTop: '2px solid #fff', paddingTop: 12, marginTop: 4 }}>

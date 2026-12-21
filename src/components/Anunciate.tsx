@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { AD_DAYS, CAT, CATEGORIES, DISTRICTS, type CatKey } from '../lib/data';
-import { url, waLink } from '../lib/format';
+import { isFreeNow, isSocial, promoEndLabel, url, waLink } from '../lib/format';
 import { compressImage } from '../lib/images';
 import { addRequest, toast, useStore } from '../lib/store';
 import Icon from './Icon';
@@ -36,7 +36,8 @@ export default function Anunciate() {
       return n;
     });
   };
-  const free = Boolean(CAT[f.cat].free);
+  const social = isSocial(f.cat);
+  const free = isFreeNow(f.cat);
 
   const addFiles = async (files: FileList) => {
     const list = Array.from(files).filter((x) => x.type.startsWith('image/')).slice(0, MAX - f.photos.length);
@@ -78,15 +79,15 @@ export default function Anunciate() {
     waLink(
       settings.ownerPhone,
       form
-        ? `Hola, soy ${form.name}. Envié la solicitud ${id} para anunciar en Pregón: "${form.title}" (${CAT[form.cat].name}, ${form.district}). ¿Cómo hago el pago?`
-        : 'Hola, quiero publicar un anuncio en Pregón. ¿Me pueden ayudar?',
+        ? `Hola, soy ${form.name}. Envié la solicitud ${id} para anunciar en Faro Central: "${form.title}" (${CAT[form.cat].name}, ${form.district}).${isFreeNow(form.cat) ? "" : " ¿Cómo hago el pago?"}`
+        : 'Hola, quiero publicar un anuncio en Faro Central. ¿Me pueden ayudar?',
     );
   const err = (k: keyof Form) => (errors[k] ? <span className="err" role="alert">{errors[k]}</span> : null);
 
   return (
     <div className="wrap" style={{ paddingTop: 40, paddingBottom: 64, display: 'flex', flexDirection: 'column', gap: 32 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 820 }}>
-        <p className="kicker">ANÚNCIATE EN PREGÓN</p>
+        <p className="kicker">ANÚNCIATE EN FARO CENTRAL</p>
         <h1 className="h-xl rise" style={{ fontSize: 'clamp(40px, 5.5vw, 76px)' }}>Tú nos cuentas, nosotros lo publicamos.</h1>
         <p style={{ fontSize: 19, lineHeight: 1.5 }}>
           Envía tu anuncio y nuestro equipo lo revisa, te confirma por WhatsApp y lo publica en menos de 2 horas.
@@ -95,17 +96,17 @@ export default function Anunciate() {
       </div>
 
       <div className="wrap2">
-        <section className="box stepbox" style={{ boxShadow: '8px 8px 0 #111', padding: 32, gap: 22, minWidth: 0 }} key={sent ? 'ok' : 'form'}>
+        <section className="box stepbox" style={{ boxShadow: '8px 8px 0 var(--ink)', padding: 32, gap: 22, minWidth: 0 }} key={sent ? 'ok' : 'form'}>
           {sent ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 18 }}>
-              <span className="pop" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 88, height: 88, background: 'var(--y)', border: '3px solid #111', boxShadow: '5px 5px 0 #111' }}>
+              <span className="pop" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 88, height: 88, background: 'var(--y)', border: '3px solid var(--ink)', boxShadow: '5px 5px 0 var(--ink)' }}>
                 <Icon name="check" size={48} stroke={3.4} />
               </span>
               <h2 style={{ fontSize: 40, letterSpacing: '-0.03em', lineHeight: 1 }}>¡Recibimos tu solicitud!</h2>
               <p className="mono" style={{ fontSize: 15, fontWeight: 700 }}>N.º {sent.id}</p>
               <p style={{ fontSize: 18, lineHeight: 1.5, maxWidth: '54ch' }}>
                 Te escribiremos al <b>{sent.form.phone}</b> para confirmar los datos
-                {CAT[sent.form.cat].free ? '. Los anuncios de mascotas perdidas son gratis.' : ` y coordinar el pago de S/ ${settings.adPrice} por Yape, Plin o efectivo.`}
+                {isSocial(sent.form.cat) ? '. Los anuncios de personas desaparecidas y mascotas perdidas son gratis.' : isFreeNow(sent.form.cat) ? '. Por nuestro lanzamiento tu anuncio es gratis.' : ` y coordinar el pago de S/ ${settings.adPrice} por Yape, Plin o efectivo.`}
                 {' '}Si prefieres, escríbenos tú ahora y lo agilizamos.
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
@@ -150,7 +151,7 @@ export default function Anunciate() {
                 </label>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <span style={{ fontWeight: 800, fontSize: 15 }}>Fotos <span style={{ fontWeight: 500, color: '#555' }}>(opcional, hasta {MAX})</span></span>
+                <span style={{ fontWeight: 800, fontSize: 15 }}>Fotos <span style={{ fontWeight: 500, color: 'var(--muted)' }}>(opcional, hasta {MAX})</span></span>
                 <div className="photos">
                   {f.photos.map((p, i) => (
                     <div key={i} className="ph pslot">
@@ -184,10 +185,10 @@ export default function Anunciate() {
               </div>
               <label className="ck" style={{ alignItems: 'flex-start' }}>
                 <input type="checkbox" checked={f.ok} onChange={(e) => set({ ok: e.target.checked })} />
-                <span>Acepto que Pregón me contacte por WhatsApp para publicar mi anuncio y muestre mi número en él.</span>
+                <span>Acepto que Faro Central me contacte por WhatsApp para publicar mi anuncio y muestre mi número en él.</span>
               </label>
               {err('ok')}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, borderTop: '3px solid #111', paddingTop: 22, justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, borderTop: '3px solid var(--ink)', paddingTop: 22, justifyContent: 'space-between' }}>
                 <a href={waOwner()} target="_blank" rel="noopener" className="btn-w"><Icon name="wa" size={20} />Prefiero escribir por WhatsApp</a>
                 <button type="submit" className="btn-y" disabled={busy}>Enviar solicitud</button>
               </div>
@@ -197,7 +198,7 @@ export default function Anunciate() {
 
         <aside className="sticky" style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 }}>
           <div className="promo" style={{ gap: 14 }}>
-            <p className="mono" style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.08em' }}>PRECIO ÚNICO</p>
+            <p className="mono" style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.08em' }}>{social ? 'AYUDA SOCIAL · SIEMPRE GRATIS' : free ? `LANZAMIENTO · GRATIS HASTA EL ${promoEndLabel().toUpperCase()}` : 'PRECIO ÚNICO'}</p>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
               <span className="stamp" style={{ fontSize: 88, fontWeight: 900, lineHeight: 0.85, letterSpacing: '-0.05em' }}>S/{free ? 0 : settings.adPrice}</span>
               <span style={{ fontSize: 18, fontWeight: 800 }}>por {AD_DAYS} días</span>
@@ -206,10 +207,10 @@ export default function Anunciate() {
               <li><Icon name="check" size={20} stroke={3} />Hasta 10 fotos y mapa</li>
               <li><Icon name="check" size={20} stroke={3} />Botón directo a tu WhatsApp</li>
               <li><Icon name="check" size={20} stroke={3} />Destacado: +S/ {settings.topPrice}</li>
-              <li><Icon name="check" size={20} stroke={3} />Mascotas perdidas: gratis</li>
+              <li><Icon name="check" size={20} stroke={3} />Personas y mascotas perdidas: siempre gratis</li>
             </ul>
           </div>
-          <div style={{ background: '#111', color: '#fff', border: '3px solid #111', padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ background: 'var(--ink)', color: '#fff', border: '3px solid var(--ink)', padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
             <p className="mono" style={{ fontSize: 13, fontWeight: 700, color: 'var(--y)' }}>CÓMO FUNCIONA</p>
             {[
               ['01', 'Envías tu solicitud con fotos y datos.'],
@@ -222,7 +223,7 @@ export default function Anunciate() {
               </div>
             ))}
           </div>
-          <p className="mono" style={{ fontSize: 12, color: '#555' }}>
+          <p className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>
             Atención: lunes a sábado de 8 am a 8 pm · WhatsApp {settings.ownerPhone.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3')}
           </p>
         </aside>

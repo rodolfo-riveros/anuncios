@@ -34,6 +34,8 @@ const P: Record<string, React.ReactNode> = {
   todo: <><rect x="4" y="4" width="7" height="7" /><rect x="13" y="4" width="7" height="7" /><rect x="4" y="13" width="7" height="7" /><rect x="13" y="13" width="7" height="7" /></>,
   terrenos: <><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" /><path d="M9 4v14M15 6v14" /></>,
   mascotas: <><circle cx="7" cy="9" r="2" /><circle cx="12" cy="6" r="2" /><circle cx="17" cy="9" r="2" /><path d="M8 17c0-3 2-5 4-5s4 2 4 5c0 2-2 2-4 2s-4 0-4-2z" /></>,
+  personas: <><circle cx="12" cy="7" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></>,
+  social: <><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15.5 14.2c3 .2 5.5 2.4 5.5 5.8" /></>,
   empleos: <><rect x="3" y="7" width="18" height="13" /><path d="M8 7V4h8v3M3 13h18" /></>,
   vehiculos: <><path d="M5 15v-4l2-5h10l2 5v4" /><path d="M3 15h18v4H3z" /></>,
   alquiler: <><path d="M3 11l9-7 9 7v9H3z" /><path d="M10 20v-6h4v6" /></>,
@@ -51,7 +53,7 @@ export default function Icon({
   className,
   style,
 }: {
-  name: IconName | 'todo';
+  name: IconName | 'todo' | 'social';
   size?: number;
   stroke?: number;
   className?: string;

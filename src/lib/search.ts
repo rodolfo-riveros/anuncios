@@ -3,9 +3,12 @@ import { isPublic, norm, priceInPen } from './format';
 
 export type Sort = 'recientes' | 'precio-asc' | 'precio-desc' | 'populares';
 
+/** 'social' = ayuda social: personas desaparecidas y mascotas perdidas */
+export type CatFilter = CatKey | 'todo' | 'social';
+
 export interface Filters {
   q: string;
-  cat: CatKey | 'todo';
+  cat: CatFilter;
   district: string; // '' = toda la provincia
   min: string;
   max: string;
@@ -17,7 +20,7 @@ export const EMPTY: Filters = { q: '', cat: 'todo', district: '', min: '', max: 
 
 export function matches(ad: Ad, f: Pick<Filters, 'q' | 'cat' | 'district'> & Partial<Filters>, now = Date.now()) {
   if (!isPublic(ad, now)) return false;
-  if (f.cat !== 'todo' && ad.cat !== f.cat) return false;
+  if (f.cat === 'social' ? !CAT[ad.cat].free : f.cat !== 'todo' && ad.cat !== f.cat) return false;
   if (f.district && ad.district !== f.district) return false;
   if (f.q) {
     const hay = norm([ad.title, ad.desc, ad.district, CAT[ad.cat].name, ...ad.tags].join(' '));
@@ -76,7 +79,7 @@ export function filtersToQuery(f: Filters) {
   return s ? '?' + s : '';
 }
 
-export function alertLabel(a: { q: string; cat: CatKey | 'todo'; district: string }, catName: (k: CatKey) => string) {
-  const parts = [a.q && `“${a.q}”`, a.cat !== 'todo' && catName(a.cat), a.district || 'Toda la provincia'].filter(Boolean);
+export function alertLabel(a: { q: string; cat: CatFilter; district: string }, catName: (k: CatKey) => string) {
+  const parts = [a.q && `“${a.q}”`, a.cat === 'social' ? 'Ayuda social' : a.cat !== 'todo' && catName(a.cat), a.district || 'Toda la provincia'].filter(Boolean);
   return parts.join(' · ');
 }

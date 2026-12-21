@@ -35,7 +35,7 @@ export default function Guardados() {
           <Icon name="bell" size={18} />Alertas<span className="n">{alerts.length}</span>
         </button>
       </div>
-      <p className="mono" style={{ fontSize: 12, color: '#555' }}>Se guardan solo en este dispositivo, no necesitas cuenta.</p>
+      <p className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>Se guardan solo en este dispositivo, no necesitas cuenta.</p>
 
       {tab === 'guardados' && (
         <>
@@ -77,7 +77,7 @@ export default function Guardados() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {alerts.map((a, i) => (
                 <article key={a.id} className="row" style={{ gridTemplateColumns: 'auto minmax(0,1fr) auto' }}>
-                  <span style={{ width: 56, height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', background: fresh[i] ? 'var(--y)' : '#fff', border: '3px solid #111' }}>
+                  <span style={{ width: 56, height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', background: fresh[i] ? 'var(--y)' : '#fff', border: '3px solid var(--ink)' }}>
                     <Icon name="bell" size={24} />
                   </span>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

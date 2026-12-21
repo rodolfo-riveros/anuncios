@@ -33,7 +33,7 @@ export default function AdDetail() {
   useEffect(() => {
     if (ad) {
       trackView(ad.id);
-      document.title = `${ad.title} · ${fmtPrice(ad)} — Pregón`;
+      document.title = `${ad.title} · ${fmtPrice(ad)} — Faro Central`;
     }
   }, [ad?.id]);
 
@@ -94,11 +94,11 @@ export default function AdDetail() {
   const labels = ad.photos.length ? ad.photos.map((_, i) => `Foto ${i + 1}`) : ad.photoLabels;
   const [mlat, mlng] = ad.exact ? [ad.lat, ad.lng] : fuzz(ad.id, ad.lat, ad.lng);
   const shareUrl = location.href;
-  const waText = `Hola ${ad.seller.name.split(' ')[0]}, vi tu anuncio en Pregón: "${ad.title}" (${fmtPrice(ad)}). ¿Sigue disponible? ${shareUrl}`;
+  const waText = `Hola ${ad.seller.name.split(' ')[0]}, vi tu anuncio en Faro Central: "${ad.title}" (${fmtPrice(ad)}). ¿Sigue disponible? ${shareUrl}`;
   const left = daysLeft(ad);
 
   const share = async () => {
-    const data = { title: ad.title, text: `${ad.title} · ${fmtPrice(ad)} en Pregón`, url: shareUrl };
+    const data = { title: ad.title, text: `${ad.title} · ${fmtPrice(ad)} en Faro Central`, url: shareUrl };
     if (navigator.share) {
       try { await navigator.share(data); return; } catch { /* cancelado */ }
     }
@@ -117,7 +117,7 @@ export default function AdDetail() {
       ad={ad}
       i={idx}
       className=""
-      style={big ? { width: '100%', height: '100%' } : { height: 'clamp(280px, 48vw, 520px)', border: '3px solid #111', boxShadow: '8px 8px 0 #111' }}
+      style={big ? { width: '100%', height: '100%' } : { height: 'clamp(280px, 48vw, 520px)', border: '3px solid var(--ink)', boxShadow: '8px 8px 0 var(--ink)' }}
       label={n ? `FOTO ${idx + 1} · ${(labels[idx] ?? '').toUpperCase()}` : `SIN FOTOS · ${c.short}`}
     >
       {ad.top && !big && <span className="badge-top" style={{ top: 16, left: 16, fontSize: 13 }}>★ DESTACADO</span>}
@@ -149,14 +149,14 @@ export default function AdDetail() {
       </nav>
 
       {admin && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: '14px 18px', border: '3px solid #111', background: '#fffbe0' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: '14px 18px', border: '3px solid var(--ink)', background: '#fffbe0' }}>
           <b style={{ flex: 1 }}>Vista de administrador · {ad.views} vistas · {ad.wa} contactos{st === 'pend' ? ' · Pendiente de pago (no visible al público)' : st === 'pausado' ? ' · Pausado (no visible al público)' : st === 'vencido' ? ' · Vencido' : ''}</b>
           <a className="act" href={url(`/admin?s=editar&id=${ad.id}`)}>Editar</a>
           <a className="act k" href={url('/admin?s=anuncios')}>Ir al admin</a>
         </div>
       )}
       {!admin && !isPublic(ad) && (
-        <div style={{ padding: '14px 18px', border: '3px solid #111', background: '#d9d9d4', fontWeight: 800 }}>
+        <div style={{ padding: '14px 18px', border: '3px solid var(--ink)', background: '#d9d9d4', fontWeight: 800 }}>
           {st === 'vendido' ? 'Este anuncio ya fue cerrado por su autor.' : 'Este anuncio ya no está vigente.'}
         </div>
       )}
@@ -169,7 +169,7 @@ export default function AdDetail() {
               <div className="thumbs">
                 {labels.slice(0, 12).map((l, i) => (
                   <button key={i} type="button" className={`ph thumb ${i === idx ? 'on' : ''}`} onClick={() => setIdx(i)} aria-label={`Ver foto ${i + 1}: ${l}`} aria-current={i === idx}>
-                    {ad.photos[i] ? <img src={ad.photos[i]} alt="" /> : <span className="mono" style={{ fontSize: 12, fontWeight: 700, color: '#444' }}>{i + 1}</span>}
+                    {ad.photos[i] ? <img src={ad.photos[i]} alt="" /> : <span className="mono" style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>{i + 1}</span>}
                   </button>
                 ))}
               </div>
@@ -187,7 +187,7 @@ export default function AdDetail() {
           </section>
 
           <section className="box" style={{ padding: 0, gap: 0 }}>
-            <div style={{ padding: '22px 28px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, borderBottom: '3px solid #111' }}>
+            <div style={{ padding: '22px 28px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, borderBottom: '3px solid var(--ink)' }}>
               <h2>Ubicación</h2>
               <a
                 href={`https://www.google.com/maps/search/?api=1&query=${mlat.toFixed(5)},${mlng.toFixed(5)}`}
@@ -206,7 +206,7 @@ export default function AdDetail() {
         </div>
 
         <aside style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 }} className="sticky">
-          <section className="box fadein" style={{ boxShadow: '8px 8px 0 #111', gap: 18 }}>
+          <section className="box fadein" style={{ boxShadow: '8px 8px 0 var(--ink)', gap: 18 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
               <p className="mono" style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.08em' }}>
                 {c.short} · {ad.district.toUpperCase()} · {timeAgo(ad.createdAt).toUpperCase()}
@@ -226,7 +226,7 @@ export default function AdDetail() {
             <button type="button" className="cbtn" onClick={share}>
               <Icon name={copied ? 'check' : 'share'} size={22} />{copied ? '¡Enlace copiado!' : 'Compartir anuncio'}
             </button>
-            <p className="mono" style={{ fontSize: 12, display: 'flex', gap: 14, color: '#444' }}>
+            <p className="mono" style={{ fontSize: 12, display: 'flex', gap: 14, color: 'var(--muted)' }}>
               <span style={{ display: 'inline-flex', gap: 5, alignItems: 'center' }}><Icon name="eye" size={14} />{ad.views} vistas</span>
               <span style={{ display: 'inline-flex', gap: 5, alignItems: 'center' }}><Icon name="wa" size={14} />{ad.wa} contactos</span>
             </p>
@@ -234,10 +234,10 @@ export default function AdDetail() {
 
           <section className="box" style={{ padding: 24 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 60, height: 60, background: '#111', color: 'var(--y)', fontWeight: 900, fontSize: 24, flex: 'none' }}>{initials(ad.seller.name)}</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 60, height: 60, background: 'var(--ink)', color: 'var(--y)', fontWeight: 900, fontSize: 24, flex: 'none' }}>{initials(ad.seller.name)}</span>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <span style={{ fontWeight: 900, fontSize: 20 }}>{ad.seller.name}</span>
-                <span style={{ fontSize: 15, color: '#444' }}>Anunciante desde {ad.seller.since}</span>
+                <span style={{ fontSize: 15, color: 'var(--muted)' }}>Anunciante desde {ad.seller.since}</span>
               </div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 15, fontWeight: 700 }}>
@@ -247,7 +247,7 @@ export default function AdDetail() {
             {others.length > 0 && <a href="#otros" style={{ fontWeight: 800, fontSize: 15 }}>Ver sus otros anuncios ({others.length})</a>}
           </section>
 
-          <section style={{ background: 'var(--y)', border: '3px solid #111', padding: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <section style={{ background: 'var(--y)', border: '3px solid var(--ink)', padding: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <h2 style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 20, fontWeight: 900 }}><Icon name="shield" size={22} />Trata seguro</h2>
             <p style={{ fontSize: 16, lineHeight: 1.45 }}>Visita el lugar antes de pagar. Nunca envíes adelantos por Yape a desconocidos. Pide ver los documentos originales.</p>
             <a href={url('/seguridad')} style={{ fontWeight: 800, fontSize: 15 }}>Más consejos de seguridad</a>
@@ -266,14 +266,14 @@ export default function AdDetail() {
 
       {others.length > 0 && (
         <section id="otros" style={{ display: 'flex', flexDirection: 'column', gap: 20, marginTop: 16, scrollMarginTop: 90 }}>
-          <h2 style={{ fontSize: 32, fontWeight: 900, letterSpacing: '-0.02em', borderBottom: '3px solid #111', paddingBottom: 12 }}>Más de {ad.seller.name}</h2>
+          <h2 style={{ fontSize: 32, fontWeight: 900, letterSpacing: '-0.02em', borderBottom: '3px solid var(--ink)', paddingBottom: 12 }}>Más de {ad.seller.name}</h2>
           <div className="rel">{others.slice(0, 4).map((a) => <MiniCard key={a.id} ad={a} />)}</div>
         </section>
       )}
 
       {related.length > 0 && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: 20, marginTop: 16 }}>
-          <h2 style={{ fontSize: 32, fontWeight: 900, letterSpacing: '-0.02em', borderBottom: '3px solid #111', paddingBottom: 12 }}>Parecidos en el Valle</h2>
+          <h2 style={{ fontSize: 32, fontWeight: 900, letterSpacing: '-0.02em', borderBottom: '3px solid var(--ink)', paddingBottom: 12 }}>Parecidos en el Valle</h2>
           <div className="rel">{related.map((a) => <MiniCard key={a.id} ad={a} />)}</div>
         </section>
       )}

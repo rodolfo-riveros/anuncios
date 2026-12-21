@@ -1,6 +1,7 @@
 export type CatKey =
   | 'terrenos'
   | 'mascotas'
+  | 'personas'
   | 'empleos'
   | 'vehiculos'
   | 'alquiler'
@@ -15,11 +16,13 @@ export interface Category {
   code: string;
   /** Texto grande para anuncios sin foto (empleos, servicios) */
   kicker?: string;
+  /** Siempre gratis: ayuda social (personas y mascotas perdidas) */
   free?: boolean;
 }
 
 export const CATEGORIES: Category[] = [
   { key: 'terrenos', name: 'Terrenos y casas', short: 'TERRENOS', code: 'TER' },
+  { key: 'personas', name: 'Personas desaparecidas', short: 'PERSONAS', code: 'PER', kicker: '¿LA HAS VISTO?', free: true },
   { key: 'mascotas', name: 'Mascotas perdidas', short: 'MASCOTAS', code: 'MAS', free: true },
   { key: 'empleos', name: 'Empleos', short: 'EMPLEOS', code: 'EMP', kicker: 'SE NECESITA' },
   { key: 'vehiculos', name: 'Vehículos', short: 'VEHÍCULOS', code: 'VEH' },
@@ -129,7 +132,7 @@ export interface Report {
 export const DAY = 86_400_000;
 export const HOUR = 3_600_000;
 export const MIN = 60_000;
-export const AD_DAYS = 30;
+export const AD_DAYS = 7;
 export const AD_PRICE = 5;
 export const TOP_PRICE = 3;
 
@@ -195,7 +198,7 @@ function seed(list: SeedInput[]): Ad[] {
   return list.map((s, i) => {
     const d = districtByName(s.district);
     const createdAt = now - s.ago;
-    const left = s.daysLeft ?? AD_DAYS - Math.floor(s.ago / DAY);
+    const left = s.daysLeft ?? Math.max(1, AD_DAYS - Math.floor(s.ago / DAY));
     const views = s.views ?? Math.round(30 + rnd(i + 3) * 600);
     const photos = s.photos ?? [];
     const week = Array.from({ length: 7 }, (_, k) => Math.round((views / 9) * (0.6 + rnd(i * 7 + k) * 0.9) * (k === 5 ? 1.5 : 1)));
@@ -234,16 +237,28 @@ export function seedAds(): Ad[] {
   return seed([
     {
       id: 'PG-00412', cat: 'terrenos', title: 'Terreno de 300 m² con vista al nevado Chicón', price: 120000,
-      district: 'Urubamba', ago: 2 * HOUR, daysLeft: 28, top: true, views: 412, seller: ROSA,
+      district: 'Urubamba', ago: 2 * HOUR, daysLeft: 6, top: true, views: 412, seller: ROSA,
       desc: 'Terreno plano de 300 m² a 5 minutos de la plaza de Urubamba, con vista directa al nevado Chicón. Cuenta con acceso vehicular, agua y luz en la puerta. Ideal para vivienda u hospedaje. Documentos en regla, título inscrito en Registros Públicos.',
       tags: ['300 m²', 'Agua y luz', 'Acceso vehicular', 'Título inscrito'],
       photos: pick(['land'], 8), labels: ['Vista al nevado', 'Frente del terreno', 'Laguna cercana', 'Lindero norte', 'Tierra fértil', 'Vista al valle', 'Andenes', 'Atardecer'],
     },
     {
       id: 'PG-00418', cat: 'mascotas', title: 'Se busca a Luna, perrita mestiza color canela', price: null, priceNote: 'Recompensa',
-      district: 'Huayllabamba', ago: 40 * MIN, daysLeft: 25, views: 640, seller: ROSA,
+      district: 'Huayllabamba', ago: 40 * MIN, daysLeft: 5, views: 640, seller: ROSA,
       desc: 'Luna se perdió el domingo por la tarde cerca al puente de Huayllabamba. Es mestiza, color canela, mediana, con collar rojo. Es muy cariñosa y responde a su nombre. Se ofrece recompensa a quien dé información.',
       tags: ['Collar rojo', 'Mediana', 'Responde a Luna'], photos: pick(['dog'], 2), labels: ['Luna de frente', 'Luna jugando'],
+    },
+    {
+      id: 'PG-00431', cat: 'personas', title: 'Se busca a don Teófilo Quispe, 78 años', price: null, priceNote: 'Ayuda social',
+      district: 'Urubamba', ago: 3 * HOUR, top: true, views: 1210, seller: seller('Familia Quispe Huamán', '984414141'),
+      desc: 'Don Teófilo salió de su casa en el barrio de San Isidro el jueves por la mañana y no ha regresado. Mide 1.60 m, cabello canoso, vestía chompa marrón, pantalón negro y sombrero. Sufre de pérdida de memoria. Si lo ves, llama a la familia o a la comisaría de Urubamba.',
+      tags: ['78 años', 'Chompa marrón', 'Sombrero', 'Pérdida de memoria'],
+    },
+    {
+      id: 'PG-00432', cat: 'personas', title: 'Joven desaparecida: Milagros, 16 años', price: null, priceNote: 'Ayuda social',
+      district: 'Calca', ago: 1 * DAY, views: 980, seller: seller('Rosa Mamani (mamá)', '984424242'),
+      desc: 'Milagros fue vista por última vez a la salida del colegio en Calca. Mide 1.55 m, contextura delgada, cabello largo negro, uniforme escolar y mochila azul. Cualquier información, por favor comunícate. La denuncia está registrada en la PNP.',
+      tags: ['16 años', 'Uniforme escolar', 'Mochila azul', 'Denuncia PNP'],
     },
     {
       id: 'PG-00419', cat: 'empleos', title: 'Mesero/a con inglés básico para restaurante', price: 1300, priceSuffix: '/ mes',
@@ -253,7 +268,7 @@ export function seedAds(): Ad[] {
     },
     {
       id: 'PG-00405', cat: 'vehiculos', title: 'Moto lineal 2021, papeles en regla', price: 9500,
-      district: 'Urubamba', ago: 5 * HOUR, daysLeft: 19, views: 188, seller: seller('Edwin Huallpa', '984202020'),
+      district: 'Urubamba', ago: 5 * HOUR, daysLeft: 4, views: 188, seller: seller('Edwin Huallpa', '984202020'),
       desc: 'Moto lineal 2021, único dueño, SOAT vigente y tarjeta de propiedad al día. Motor en perfecto estado, llantas nuevas. Se puede ver en Urubamba.',
       tags: ['2021', 'SOAT vigente', 'Único dueño'], photos: pick(['moto'], 2), labels: ['Vista lateral', 'En ruta'],
     },
@@ -458,6 +473,7 @@ export function seedPayments(ads: Ad[]) {
 export const TICKER_TAG: Record<CatKey, string> = {
   terrenos: 'TERRENO',
   mascotas: 'MASCOTA',
+  personas: 'SE BUSCA',
   empleos: 'EMPLEO',
   vehiculos: 'VEHÍCULO',
   alquiler: 'ALQUILER',
