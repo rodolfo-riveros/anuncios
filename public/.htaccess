@@ -17,6 +17,8 @@ AddDefaultCharset UTF-8
   DirectorySlash Off
   RewriteRule ^(admin|panel|publicar)$ /$1/ [R=301,L]
 
+  # En uploads solo se entregan fotos con el nombre que genera la API
+  RewriteRule ^uploads(/(?![a-f0-9]{24}\.(jpg|png)$).*)?$ - [F]
   # Fotos guardadas fuera de la carpeta pública
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^uploads/([a-f0-9]{24}\.(jpg|png))$ api/foto.php?f=$1 [END]
