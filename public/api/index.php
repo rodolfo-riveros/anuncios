@@ -27,7 +27,17 @@ const PRIVADAS = [
 
 $fotosNuevas = [];
 try {
-    if ($_SERVER['REQUEST_METHOD'] === 'GET') responder(datosPagina());
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        try {
+            $datos = datosPagina();
+        } catch (PDOException $e) {
+            if (($e->errorInfo[1] ?? 0) !== 1146) throw $e;
+            require __DIR__ . '/tablas.php';
+            prepararBase();
+            $datos = datosPagina();
+        }
+        responder($datos);
+    }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') throw new ErrorApi('Método no permitido.', 405);
 
     // Un formulario de otra página no puede enviar esta cabecera (protección CSRF, junto con SameSite=Strict)

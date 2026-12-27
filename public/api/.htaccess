@@ -1,5 +1,5 @@
 Options -Indexes
 # Solo se pueden abrir index.php, pagina.php, foto.php e instalar.php
-<FilesMatch "^(lib|datos|acciones|faro-config.*)\.php$|\.(sql|json)$">
+<FilesMatch "^(lib|datos|acciones|tablas|faro-config.*)\.php$|\.(sql|json)$">
   Require all denied
 </FilesMatch>

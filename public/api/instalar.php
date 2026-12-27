@@ -7,6 +7,7 @@ declare(strict_types=1);
  */
 
 require __DIR__ . '/lib.php';
+require __DIR__ . '/tablas.php';
 
 function yaInstalado(): bool
 {
@@ -16,24 +17,6 @@ function yaInstalado(): bool
         if (($e->errorInfo[1] ?? 0) === 1146) return false;
         throw $e;
     }
-}
-
-function insertar(string $tabla, array $fila): void
-{
-    q("INSERT INTO $tabla (" . implode(', ', array_keys($fila)) . ') VALUES (' . implode(', ', array_fill(0, count($fila), '?')) . ')', array_values($fila));
-}
-
-function leerJson(string $archivo): array
-{
-    return json_decode((string) file_get_contents(__DIR__ . "/$archivo"), true, 32, JSON_THROW_ON_ERROR);
-}
-
-function cargarBase(): void
-{
-    if (q('SELECT COUNT(*) FROM categorias')->fetchColumn()) return;
-    $b = leerJson('base.json');
-    foreach ($b['categorias'] as $i => $c) insertar('categorias', $c + ['orden' => $i]);
-    foreach ($b['distritos'] as $i => $d) insertar('distritos', $d + ['orden' => $i]);
 }
 
 function cargarDemo(): void
@@ -105,14 +88,6 @@ try {
     http_response_code(500);
     error_log('[faro] instalar: ' . $e);
     $error = 'No se pudo completar la instalación. Revisa el registro de errores de PHP.';
-}
-
-function crearTablas(): void
-{
-    $sql = preg_replace('/^--.*$/m', '', (string) file_get_contents(__DIR__ . '/esquema.sql'));
-    foreach (array_filter(array_map('trim', explode(";\n", $sql . "\n"))) as $s) db()->exec(rtrim($s, ';'));
-    // los códigos públicos empiezan en PG-00401
-    if (!q('SELECT COUNT(*) FROM anuncios')->fetchColumn()) db()->exec('ALTER TABLE anuncios AUTO_INCREMENT = 401');
 }
 
 header('Content-Type: text/html; charset=utf-8');
