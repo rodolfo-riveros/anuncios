@@ -2,14 +2,18 @@ import { useEffect, useMemo, useState } from 'react';
 import { CAT, type Ad } from '../lib/data';
 import { isPublic, timeAgo, url } from '../lib/format';
 import { EMPTY, alertLabel, filtersToQuery, matches } from '../lib/search';
-import { markAlertSeen, removeAlert, setState, toast, useStore } from '../lib/store';
+import { markAlertSeen, removeAlert, toast, toggleFav, useStore, useT } from '../lib/store';
 import AdCard from './AdCard';
+import conDatos from './conDatos';
 import Icon from './Icon';
 
 type Tab = 'guardados' | 'alertas';
 
 /** Favoritos y alertas del visitante (se guardan en su navegador) */
-export default function Guardados() {
+export default conDatos(Guardados);
+
+function Guardados() {
+  const t = useT();
   const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(location.search).get('s') === 'alertas' ? 'alertas' : 'guardados'));
   const ads = useStore((s) => s.ads);
   const favs = useStore((s) => s.favs);
@@ -26,35 +30,35 @@ export default function Guardados() {
 
   return (
     <div className="wrap" style={{ paddingTop: 36, paddingBottom: 64, display: 'flex', flexDirection: 'column', gap: 24 }}>
-      <h1 style={{ fontSize: 'clamp(36px, 4vw, 56px)', fontWeight: 900, letterSpacing: '-0.035em', lineHeight: 0.95 }}>Lo que te interesa</h1>
+      <h1 style={{ fontSize: 'clamp(36px, 4vw, 56px)', fontWeight: 900, letterSpacing: '-0.035em', lineHeight: 0.95 }}>{t('gua.titulo')}</h1>
       <div style={{ display: 'flex', gap: 10 }} role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'guardados'} className={`tab ${tab === 'guardados' ? 'on' : ''}`} onClick={() => setTab('guardados')}>
-          <Icon name="heart" size={18} />Guardados<span className="n">{favs.length}</span>
+          <Icon name="heart" size={18} />{t('gua.guardados')}<span className="n">{favs.length}</span>
         </button>
         <button type="button" role="tab" aria-selected={tab === 'alertas'} className={`tab ${tab === 'alertas' ? 'on' : ''}`} onClick={() => setTab('alertas')}>
-          <Icon name="bell" size={18} />Alertas<span className="n">{alerts.length}</span>
+          <Icon name="bell" size={18} />{t('gua.alertas')}<span className="n">{alerts.length}</span>
         </button>
       </div>
-      <p className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>Se guardan solo en este dispositivo, no necesitas cuenta.</p>
+      <p className="mono" style={{ fontSize: 12, color: 'var(--muted)' }}>{t('gua.nota')}</p>
 
       {tab === 'guardados' && (
         <>
           {list.length === 0 ? (
             <div className="empty">
               <Icon name="heart" size={40} />
-              Aún no guardas anuncios. Toca el corazón en cualquier anuncio para tenerlo a mano.
-              <a href={url('/')} className="btn-y">Explorar anuncios</a>
+              {t('gua.vacio')}
+              <a href={url('/')} className="btn-y">{t('gua.explorar')}</a>
             </div>
           ) : (
             <div className="masonry">{live.map((a, i) => <AdCard key={a.id} ad={a} fav delay={i} />)}</div>
           )}
           {gone.length > 0 && (
             <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <p className="kicker" style={{ fontSize: 13 }}>YA NO DISPONIBLES</p>
+              <p className="kicker" style={{ fontSize: 13 }}>{t('gua.gone')}</p>
               {gone.map((a) => (
                 <div key={a.id} className="line" style={{ alignItems: 'center' }}>
                   <span style={{ textDecoration: 'line-through' }}>{a.title}</span>
-                  <button type="button" className="pill-x" onClick={() => setState((s) => ({ ...s, favs: s.favs.filter((f) => f !== a.id) }))}>Quitar</button>
+                  <button type="button" className="pill-x" onClick={() => toggleFav(a.id)}>Quitar</button>
                 </div>
               ))}
             </section>
@@ -65,13 +69,13 @@ export default function Guardados() {
       {tab === 'alertas' && (
         <>
           <p style={{ fontSize: 17, lineHeight: 1.5, maxWidth: '60ch' }}>
-            Haz una búsqueda en la portada y toca <b>“Avísame de nuevos”</b>. Aquí verás cuántos anuncios nuevos coinciden.
+            {t('gua.ayuda')}
           </p>
           {alerts.length === 0 ? (
             <div className="empty">
               <Icon name="bell" size={40} />
-              No tienes alertas todavía.
-              <a href={url('/?cat=terrenos')} className="btn-y">Crear una alerta</a>
+              {t('gua.sinalertas')}
+              <a href={url('/?cat=terrenos')} className="btn-y">{t('gua.crear')}</a>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -81,7 +85,7 @@ export default function Guardados() {
                     <Icon name="bell" size={24} />
                   </span>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <h3 style={{ fontSize: 19, fontWeight: 800 }}>{alertLabel(a, (k) => CAT[k].name)}</h3>
+                    <h3 style={{ fontSize: 19, fontWeight: 800 }}>{alertLabel(a, (k) => CAT[k]?.name ?? k)}</h3>
                     <span className="mono" style={{ fontSize: 13, fontWeight: 700 }}>
                       {fresh[i] ? `${fresh[i]} NUEVO${fresh[i] === 1 ? '' : 'S'}` : 'SIN NOVEDADES'} · CREADA {timeAgo(a.createdAt).toUpperCase()}
                     </span>

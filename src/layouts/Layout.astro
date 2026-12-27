@@ -1,11 +1,9 @@
 ---
 import '../styles/global.css';
-import Icon from '../components/Icon';
 import HeaderActions from '../components/HeaderActions';
 import Toaster from '../components/Toaster';
 import AyudaSocial from '../components/AyudaSocial';
-import LogoMark from '../components/LogoMark.astro';
-import { promoActive } from '../lib/config';
+import { BotonAnunciate, Marca, Menu, MenuMovil, Pie, Titulo } from '../components/Marco';
 import { url } from '../lib/format';
 
 interface Props {
@@ -14,17 +12,18 @@ interface Props {
   /** 'explorar' | 'panel' | 'publicar' */
   active?: string;
   minimal?: boolean;
+  portada?: boolean;
   /** Oculta la navegación pública (zona de administración) */
   admin?: boolean;
 }
 const {
   title = 'Faro Central — La luz que mueve el mercado',
-  description = 'Lo que se vende, se busca y se ofrece en el Valle Sagrado. Anuncios por S/ 5 durante 7 días, gratis los primeros 3 meses. Personas y mascotas perdidas, siempre gratis.',
+  description = 'Lo que se vende, se busca y se ofrece en el Valle Sagrado. Publica tu anuncio con fotos, mapa y contacto directo por WhatsApp. Personas y mascotas perdidas, siempre gratis.',
   active = '',
   minimal = false,
+  portada = false,
   admin = false,
 } = Astro.props;
-const cur = (k: string) => (active === k ? 'page' : undefined);
 ---
 <!doctype html>
 <html lang="es">
@@ -33,6 +32,9 @@ const cur = (k: string) => (active === k ? 'page' : undefined);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#001D3D" />
     <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {admin && <meta name="robots" content="noindex, nofollow" />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
@@ -42,27 +44,12 @@ const cur = (k: string) => (active === k ? 'page' : undefined);
     <a href="#main" class="sr">Saltar al contenido</a>
     <header class="hdr">
       <div class="wrap hdr-in">
-        <a href={url('/')} class="logo" aria-label="Faro Central, inicio">
-          <span class="logo-mark"><LogoMark /></span>
-          <span class="logo-words">
-            <span class="logo-txt">FARO CENTRAL</span>
-            <span class="logo-sub">LA LUZ QUE MUEVE EL MERCADO</span>
-          </span>
-        </a>
-        {!minimal && (
-          <nav class="navl" aria-label="Principal">
-            <a href={url('/')} aria-current={cur('explorar')}>Explorar</a>
-            <a href={url('/#como')}>Cómo funciona</a>
-            <a href={url('/anunciate')} aria-current={cur('anunciate')}>Anúnciate</a>
-          </nav>
-        )}
+        <Marca client:load />
+        {!minimal && <Menu client:load active={active} />}
         <div class="spacer"></div>
         <slot name="header-right">
           <HeaderActions client:only="react" />
-          <a href={url('/anunciate')} class="btn-y wobble hide-m">
-            <Icon name="plus" size={20} stroke={3} />
-            {promoActive() ? 'Anúnciate gratis' : 'Anúnciate · S/ 5'}
-          </a>
+          <BotonAnunciate client:load />
         </slot>
       </div>
     </header>
@@ -72,30 +59,13 @@ const cur = (k: string) => (active === k ? 'page' : undefined);
     </main>
 
     {!minimal && (
-      <footer class="ftr">
-        <div class="wrap ftr-in">
-          <a href={url('/')} class="logo" aria-label="Faro Central, inicio"><span class="logo-mark" style="width:40px;height:40px"><LogoMark /></span><span class="logo-words"><span class="logo-txt" style="font-size:20px">FARO CENTRAL</span><span class="logo-sub">LA LUZ QUE MUEVE EL MERCADO</span></span></a>
-          <a href={url('/#como')}>Cómo funciona</a>
-          <a href={url('/seguridad')}>Consejos de seguridad</a>
-          <a href={url('/seguridad#terminos')}>Términos</a>
-          <a href={url('/anunciate')}>Contacto</a>
-          <span style="flex:1 1 20px"></span>
-          <span style="font-weight:800;font-style:italic;color:var(--y)">“La luz que mueve el mercado”</span>
-          <span class="mono" style="font-size:13px">Hecho en Urubamba, Cusco</span>
-          <a href={url('/admin')} class="mono" style="font-size:12px;color:#9fb3c8">Admin</a>
-        </div>
-      </footer>
+      <footer class="ftr"><Pie client:load /></footer>
     )}
 
-    {!admin && (<nav class="mnav" aria-label="Navegación">
-      <a href={url('/')} aria-current={cur('explorar')}><Icon name="home" size={24} />Inicio</a>
-      <a href={url('/?buscar=1')}><Icon name="search" size={24} />Buscar</a>
-      <a href={url('/anunciate')} class="fab" aria-label="Anunciar con nosotros"><Icon name="plus" size={30} stroke={3} /></a>
-      <a href={url('/guardados')} aria-current={cur('guardados')}><Icon name="heart" size={24} />Guardados</a>
-      <a href={url('/guardados?s=alertas')}><Icon name="bell" size={24} />Alertas</a>
-    </nav>)}
+    {!admin && <MenuMovil client:load active={active} />}
 
     {!admin && <AyudaSocial client:only="react" />}
+    <Titulo client:only="react" portada={portada} />
     <Toaster client:only="react" />
   </body>
 </html>

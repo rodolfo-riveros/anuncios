@@ -1,5 +1,3 @@
-import type { CatKey } from '../lib/data';
-
 const P: Record<string, React.ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" />,
   search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></>,
@@ -44,7 +42,12 @@ const P: Record<string, React.ReactNode> = {
   eventos: <><rect x="3" y="5" width="18" height="16" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
 };
 
-export type IconName = keyof typeof P | CatKey;
+export type IconName = string;
+/** Iconos que se pueden elegir para una categoría */
+export const CAT_ICONS = [
+  'terrenos', 'alquiler', 'vehiculos', 'empleos', 'servicios', 'venta', 'eventos', 'personas', 'mascotas', 'social',
+  'star', 'heart', 'camera', 'phone', 'shield', 'pin', 'clock', 'bell', 'card', 'list',
+];
 
 export default function Icon({
   name,
@@ -53,7 +56,7 @@ export default function Icon({
   className,
   style,
 }: {
-  name: IconName | 'todo' | 'social';
+  name: IconName;
   size?: number;
   stroke?: number;
   className?: string;

@@ -29,23 +29,39 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
+/** Pregunta antes de borrar algo */
+export function Confirm({ title, text, onClose, onConfirm }: { title: string; text: string; onClose: () => void; onConfirm: () => void }) {
+  return (
+    <Modal title={title} onClose={onClose}>
+      <p style={{ fontSize: 16 }}>{text}</p>
+      <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+        <button type="button" className="btn-w" onClick={onClose} autoFocus>Cancelar</button>
+        <button type="button" className="btn-k" onClick={() => { onConfirm(); onClose(); }}>Eliminar</button>
+      </div>
+    </Modal>
+  );
+}
+
 /** Ventana para registrar cómo pagó el cliente (renovar, destacar…) */
 export function PayModal({
   title,
   amount,
+  free,
   onClose,
   onConfirm,
 }: {
   title: string;
   amount: number;
+  /** Ayuda social o promoción: no se cobra */
+  free: boolean;
   onClose: () => void;
   onConfirm: (m: PayMethod) => void;
 }) {
-  const [m, setM] = useState<PayMethod>('yape');
+  const [m, setM] = useState<PayMethod>(free ? 'gratis' : 'yape');
   return (
     <Modal title={title} onClose={onClose}>
-      <p style={{ fontSize: 16 }}>Registra cómo pagó el cliente <b>S/ {amount}.00</b>:</p>
-      {(['yape', 'plin', 'efectivo', 'tarjeta', 'gratis'] as PayMethod[]).map((k) => (
+      <p style={{ fontSize: 16 }}>{free ? 'Este anuncio es gratis: no se registra ningún cobro.' : <>Registra cómo pagó el cliente <b>S/ {amount.toFixed(2)}</b>:</>}</p>
+      {!free && (['yape', 'plin', 'efectivo', 'tarjeta', 'gratis'] as PayMethod[]).map((k) => (
         <label key={k} className="radio">
           <input type="radio" name="pm" checked={m === k} onChange={() => setM(k)} />
           {PAY_NAME[k]}

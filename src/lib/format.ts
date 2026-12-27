@@ -1,19 +1,21 @@
 import { CAT, DAY, HOUR, MIN, type Ad, type CatKey } from './data';
-import { PROMO_END, promoActive } from './config';
+import { cfg, promoActive } from './config';
 
 const nf = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 0 });
+
+const nfCentimos = new Intl.NumberFormat('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const fmtNum = (n: number) => nf.format(n);
 
 export function fmtPrice(ad: Pick<Ad, 'price' | 'currency' | 'priceSuffix' | 'priceNote'>) {
   if (ad.price == null || ad.currency === 'NONE') return ad.priceNote || 'A tratar';
   const sym = ad.currency === 'USD' ? 'US$' : 'S/';
-  return `${sym} ${nf.format(ad.price)}${ad.priceSuffix ? ' ' + ad.priceSuffix : ''}`;
+  return `${sym} ${(Number.isInteger(ad.price) ? nf : nfCentimos).format(ad.price)}${ad.priceSuffix ? ' ' + ad.priceSuffix : ''}`;
 }
 
-/** Precio normalizado a soles para ordenar/filtrar (1 US$ ≈ S/ 3.75) */
+/** Precio normalizado a soles para ordenar/filtrar (tipo de cambio en Panel → Ajustes) */
 export const priceInPen = (ad: Ad) =>
-  ad.price == null ? null : ad.currency === 'USD' ? ad.price * 3.75 : ad.price;
+  ad.price == null ? null : ad.currency === 'USD' ? ad.price * cfg.usdRate : ad.price;
 
 export function timeAgo(ts: number, now = Date.now()) {
   const d = now - ts;
@@ -24,6 +26,10 @@ export function timeAgo(ts: number, now = Date.now()) {
   if (days === 1) return 'ayer';
   if (days < 30) return `hace ${days} días`;
   return `hace ${Math.floor(days / 30)} mes${days >= 60 ? 'es' : ''}`;
+}
+
+export function shortName(name: string) {
+  return name.trim().split(/\s+/)[0] ?? '';
 }
 
 export const daysLeft = (ad: Ad, now = Date.now()) => Math.ceil((ad.expiresAt - now) / DAY);
@@ -77,8 +83,6 @@ export const url = (path: string) => {
 };
 
 /** Personas desaparecidas y mascotas perdidas: siempre gratis (ayuda social) */
-export const isSocial = (cat: CatKey) => Boolean(CAT[cat].free);
-/** Gratis ahora: ayuda social o periodo de lanzamiento (primeros 3 meses) */
-export const isFreeNow = (cat: CatKey, now = Date.now()) => isSocial(cat) || promoActive(now);
-export const promoEndLabel = () =>
-  PROMO_END.toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' });
+export const isSocial = (cat: CatKey) => Boolean(CAT[cat]?.free);
+/** Gratis ahora: ayuda social o promoción vigente */
+export const isFreeNow = (cat: CatKey) => isSocial(cat) || promoActive();

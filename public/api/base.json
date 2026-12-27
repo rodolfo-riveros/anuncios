@@ -1,0 +1,163 @@
+{
+ "categorias": [
+  {
+   "clave": "terrenos",
+   "nombre": "Terrenos y casas",
+   "corto": "TERRENOS",
+   "codigo": "TER",
+   "lema": "",
+   "etiqueta": "TERRENO",
+   "icono": "terrenos",
+   "nombre_precio": "Precio",
+   "nota_precio": "A tratar",
+   "gratis": 0,
+   "mensual": 0
+  },
+  {
+   "clave": "personas",
+   "nombre": "Personas desaparecidas",
+   "corto": "PERSONAS",
+   "codigo": "PER",
+   "lema": "¿LA HAS VISTO?",
+   "etiqueta": "SE BUSCA",
+   "icono": "personas",
+   "nombre_precio": "Precio",
+   "nota_precio": "Ayuda social",
+   "gratis": 1,
+   "mensual": 0
+  },
+  {
+   "clave": "mascotas",
+   "nombre": "Mascotas perdidas",
+   "corto": "MASCOTAS",
+   "codigo": "MAS",
+   "lema": "",
+   "etiqueta": "MASCOTA",
+   "icono": "mascotas",
+   "nombre_precio": "Recompensa",
+   "nota_precio": "Recompensa",
+   "gratis": 1,
+   "mensual": 0
+  },
+  {
+   "clave": "empleos",
+   "nombre": "Empleos",
+   "corto": "EMPLEOS",
+   "codigo": "EMP",
+   "lema": "SE NECESITA",
+   "etiqueta": "EMPLEO",
+   "icono": "empleos",
+   "nombre_precio": "Sueldo",
+   "nota_precio": "A tratar",
+   "gratis": 0,
+   "mensual": 1
+  },
+  {
+   "clave": "vehiculos",
+   "nombre": "Vehículos",
+   "corto": "VEHÍCULOS",
+   "codigo": "VEH",
+   "lema": "",
+   "etiqueta": "VEHÍCULO",
+   "icono": "vehiculos",
+   "nombre_precio": "Precio",
+   "nota_precio": "A tratar",
+   "gratis": 0,
+   "mensual": 0
+  },
+  {
+   "clave": "alquiler",
+   "nombre": "Alquileres",
+   "corto": "ALQUILERES",
+   "codigo": "ALQ",
+   "lema": "",
+   "etiqueta": "ALQUILER",
+   "icono": "alquiler",
+   "nombre_precio": "Precio",
+   "nota_precio": "A tratar",
+   "gratis": 0,
+   "mensual": 1
+  },
+  {
+   "clave": "servicios",
+   "nombre": "Servicios",
+   "corto": "SERVICIOS",
+   "codigo": "SER",
+   "lema": "A DOMICILIO",
+   "etiqueta": "SERVICIO",
+   "icono": "servicios",
+   "nombre_precio": "Precio",
+   "nota_precio": "A tratar",
+   "gratis": 0,
+   "mensual": 0
+  },
+  {
+   "clave": "venta",
+   "nombre": "Compra y venta",
+   "corto": "COMPRA Y VENTA",
+   "codigo": "VTA",
+   "lema": "",
+   "etiqueta": "VENTA",
+   "icono": "venta",
+   "nombre_precio": "Precio",
+   "nota_precio": "A tratar",
+   "gratis": 0,
+   "mensual": 0
+  },
+  {
+   "clave": "eventos",
+   "nombre": "Eventos",
+   "corto": "EVENTOS",
+   "codigo": "EVE",
+   "lema": "",
+   "etiqueta": "EVENTO",
+   "icono": "eventos",
+   "nombre_precio": "Precio",
+   "nota_precio": "A tratar",
+   "gratis": 0,
+   "mensual": 0
+  }
+ ],
+ "distritos": [
+  {
+   "nombre": "Urubamba",
+   "lat": -13.3048,
+   "lng": -72.1158
+  },
+  {
+   "nombre": "Ollantaytambo",
+   "lat": -13.2583,
+   "lng": -72.2636
+  },
+  {
+   "nombre": "Yucay",
+   "lat": -13.3197,
+   "lng": -72.0839
+  },
+  {
+   "nombre": "Huayllabamba",
+   "lat": -13.3389,
+   "lng": -72.0647
+  },
+  {
+   "nombre": "Maras",
+   "lat": -13.3353,
+   "lng": -72.1556
+  },
+  {
+   "nombre": "Chinchero",
+   "lat": -13.3917,
+   "lng": -72.0486
+  },
+  {
+   "nombre": "Calca",
+   "lat": -13.3228,
+   "lng": -71.9561
+  },
+  {
+   "nombre": "Machupicchu",
+   "lat": -13.1547,
+   "lng": -72.5254
+  }
+ ]
+}

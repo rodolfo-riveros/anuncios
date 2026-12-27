@@ -1,15 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CAT, CATEGORIES, DISTRICTS, TICKER_TAG, AD_DAYS, AD_PRICE } from '../lib/data';
-import { isPublic, promoEndLabel, url } from '../lib/format';
+import { CAT, activeCategories, activeDistricts } from '../lib/data';
+import { isPublic, url } from '../lib/format';
 import { promoActive } from '../lib/config';
 import { EMPTY, alertLabel, filtersFromUrl, filtersToQuery, search, type CatFilter, type Filters, type Sort } from '../lib/search';
-import { addAlert, toast, useStore } from '../lib/store';
+import { addAlert, toast, useStore, useT } from '../lib/store';
+import { lineas } from '../lib/textos';
 import AdCard, { MiniCard } from './AdCard';
+import conDatos from './conDatos';
 import Icon from './Icon';
 
 const PAGE = 12;
 
-export default function Explore() {
+export default conDatos(Explore);
+
+function Explore() {
+  const t = useT();
+  const settings = useStore((s) => s.settings);
   const ads = useStore((s) => s.ads);
   const favs = useStore((s) => s.favs);
   const recentIds = useStore((s) => s.recent);
@@ -19,6 +25,8 @@ export default function Explore() {
   const [limit, setLimit] = useState(PAGE);
   const [more, setMore] = useState(Boolean(f.min || f.max || f.fotos || f.sort !== 'recientes'));
   const qRef = useRef<HTMLInputElement>(null);
+  // se lee al inicio: al sincronizar los filtros, la URL pierde este parámetro
+  const [buscar] = useState(() => new URLSearchParams(location.search).has('buscar'));
   const resultsRef = useRef<HTMLDivElement>(null);
 
   // sincroniza filtros con la URL (enlaces compartibles)
@@ -34,7 +42,7 @@ export default function Explore() {
   }, [qDraft]);
 
   useEffect(() => {
-    if (new URLSearchParams(location.search).get('buscar')) qRef.current?.focus();
+    if (buscar) qRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
         e.preventDefault();
@@ -54,7 +62,7 @@ export default function Explore() {
       if (f.district && a.district !== f.district) continue;
       c.todo!++;
       c[a.cat] = (c[a.cat] ?? 0) + 1;
-      if (CAT[a.cat].free) c.social = (c.social ?? 0) + 1;
+      if (CAT[a.cat]!.free) c.social = (c.social ?? 0) + 1;
     }
     return c;
   }, [ads, f.district]);
@@ -73,8 +81,8 @@ export default function Explore() {
   const set = (ch: Partial<Filters>) => setF((o) => ({ ...o, ...ch }));
   const hasFilters = f.q || f.cat !== 'todo' || f.district || f.min || f.max || f.fotos;
   const alreadyAlert = alerts.some((a) => a.q === f.q && a.cat === f.cat && a.district === f.district);
-  const title = f.cat === 'todo' ? (f.q ? `Resultados para “${f.q}”` : 'Todos los anuncios') : f.cat === 'social' ? 'Ayuda social: personas y mascotas perdidas' : CAT[f.cat].name;
-  const promo = promoActive(now);
+  const title = f.cat === 'todo' ? (f.q ? `Resultados para “${f.q}”` : t('exp.titulo')) : f.cat === 'social' ? t('exp.titulo_social') : CAT[f.cat]!.name;
+  const promo = promoActive(settings);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,7 +101,7 @@ export default function Explore() {
         <div className="track">
           {ticker.map((a, i) => (
             <a key={i} href={url(`/anuncio?id=${a.id}`)} className="tick" tabIndex={i >= ticker.length / 2 ? -1 : 0}>
-              <b>{i < 3 ? 'NUEVO' : TICKER_TAG[a.cat]}</b>
+              <b>{i < 3 ? t('exp.nuevo') : CAT[a.cat]!.tag.toUpperCase()}</b>
               {a.title} · {a.district}
               <span aria-hidden="true">★</span>
             </a>
@@ -104,9 +112,9 @@ export default function Explore() {
       <section className="wrap" style={{ paddingTop: 48, paddingBottom: 32 }}>
         <div className="hero">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24, justifyContent: 'center' }}>
-            <p className="slogan">La luz que mueve el mercado</p>
-            <p className="kicker">URUBAMBA · VALLE SAGRADO · CUSCO</p>
-            <h1 className="h-xl rise">Lo que se vende, se busca y se ofrece en el Valle.</h1>
+            <p className="slogan">{t('hero.lema')}</p>
+            <p className="kicker">{t('hero.zona')}</p>
+            <h1 className="h-xl rise">{t('hero.titulo')}</h1>
             <form role="search" className="searchbar" onSubmit={submit}>
               <div className="cell">
                 <Icon name="search" size={22} />
@@ -115,7 +123,7 @@ export default function Explore() {
                   ref={qRef}
                   id="q"
                   type="search"
-                  placeholder="Terreno en Yucay, perro perdido, mesero…"
+                  placeholder={t('hero.buscar')}
                   value={qDraft}
                   onChange={(e) => setQDraft(e.target.value)}
                   autoComplete="off"
@@ -125,42 +133,42 @@ export default function Explore() {
                 <Icon name="pin" size={20} />
                 <label htmlFor="lugar" className="sr">Lugar</label>
                 <select id="lugar" value={f.district} onChange={(e) => set({ district: e.target.value })}>
-                  <option value="">Toda la provincia</option>
-                  {DISTRICTS.map((d) => (
+                  <option value="">{t('exp.lugar')}</option>
+                  {activeDistricts().map((d) => (
                     <option key={d.name}>{d.name}</option>
                   ))}
                 </select>
               </div>
-              <button type="submit">Buscar</button>
+              <button type="submit">{t('exp.buscar')}</button>
             </form>
             <p className="mono hide-m" style={{ fontSize: 12, color: 'var(--muted)' }}>
-              Tip: presiona <kbd style={{ border: '2px solid var(--ink)', padding: '0 5px', background: '#fff' }}>/</kbd> para buscar desde cualquier parte.
+              {t('exp.tip')}
             </p>
           </div>
           <div className="promo">
             <p className="mono" style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.08em' }}>
-              {promo ? `LANZAMIENTO · GRATIS HASTA EL ${promoEndLabel().toUpperCase()}` : 'TU ANUNCIO AQUÍ'}
+              {t('promo.titulo').toUpperCase()}
             </p>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-              {promo && <s style={{ fontSize: 40, fontWeight: 900, opacity: 0.55 }}>S/{AD_PRICE}</s>}
+              {promo && <s style={{ fontSize: 40, fontWeight: 900, opacity: 0.55 }}>S/{settings.adPrice}</s>}
               <span className="stamp" style={{ fontSize: 104, fontWeight: 900, lineHeight: 0.85, letterSpacing: '-0.05em' }}>
-                {promo ? 'S/0' : `S/${AD_PRICE}`}
+                {promo ? 'S/0' : `S/${settings.adPrice}`}
               </span>
-              <span style={{ fontSize: 20, fontWeight: 800 }}>por {AD_DAYS} días</span>
+              <span style={{ fontSize: 20, fontWeight: 800 }}>{t('exp.dias')}</span>
             </div>
             <ul className="checks">
-              {[promo ? 'Los primeros 3 meses todo es gratis' : 'Hasta 10 fotos en galería', 'Ubicación en el mapa', 'Te escriben directo a tu WhatsApp', 'Personas y mascotas perdidas: ¡siempre gratis!'].map((t) => (
-                <li key={t}><Icon name="check" size={20} stroke={3} />{t}</li>
+              {lineas(t('promo.lista')).map((l) => (
+                <li key={l}><Icon name="check" size={20} stroke={3} />{l}</li>
               ))}
             </ul>
-            <a href={url('/anunciate')} className="btn-k" style={{ minHeight: 56 }}>Quiero anunciar</a>
+            <a href={url('/anunciate')} className="btn-k" style={{ minHeight: 56 }}>{t('promo.boton')}</a>
           </div>
         </div>
       </section>
 
       <section aria-label="Categorías" className="wrap" style={{ paddingTop: 8, paddingBottom: 16 }}>
         <div className="cats">
-          {[{ key: 'todo' as const, name: 'Todo' }, { key: 'social' as const, name: 'Ayuda social' }, ...CATEGORIES].map((c) => (
+          {[{ key: 'todo', name: t('exp.todo'), icon: 'todo' }, { key: 'social', name: t('exp.social'), icon: 'social' }, ...activeCategories()].map((c) => (
             <button
               key={c.key}
               type="button"
@@ -168,7 +176,7 @@ export default function Explore() {
               aria-pressed={f.cat === c.key}
               onClick={() => set({ cat: c.key as CatFilter })}
             >
-              <Icon name={c.key} size={20} stroke={2.2} />
+              <Icon name={c.icon} size={20} stroke={2.2} />
               {c.name}
               <span className="n">{counts[c.key] ?? 0}</span>
             </button>
@@ -178,7 +186,7 @@ export default function Explore() {
 
       {recent.length > 0 && !hasFilters && (
         <section className="wrap" style={{ paddingTop: 8, paddingBottom: 24 }} aria-label="Vistos recientemente">
-          <p className="kicker" style={{ marginBottom: 12 }}>VISTOS RECIENTEMENTE</p>
+          <p className="kicker" style={{ marginBottom: 12 }}>{t('exp.recientes')}</p>
           <div className="rail">
             {recent.map((a) => <MiniCard key={a.id} ad={a} />)}
           </div>
@@ -195,7 +203,7 @@ export default function Explore() {
 
         <div className="toolbar">
           <button type="button" className={`tab ${more ? 'on' : ''}`} onClick={() => setMore(!more)} aria-expanded={more}>
-            <Icon name="filter" size={18} />Filtros
+            <Icon name="filter" size={18} />{t('exp.filtros')}
           </button>
           <label className="sr" htmlFor="orden">Ordenar</label>
           <select id="orden" className="sel" value={f.sort} onChange={(e) => set({ sort: e.target.value as Sort })}>
@@ -208,12 +216,12 @@ export default function Explore() {
             <>
               <input className="sel sm" type="number" min={0} inputMode="numeric" placeholder="S/ mín." aria-label="Precio mínimo en soles" value={f.min} onChange={(e) => set({ min: e.target.value })} />
               <input className="sel sm" type="number" min={0} inputMode="numeric" placeholder="S/ máx." aria-label="Precio máximo en soles" value={f.max} onChange={(e) => set({ max: e.target.value })} />
-              <label className="ck"><input type="checkbox" checked={f.fotos} onChange={(e) => set({ fotos: e.target.checked })} />Solo con fotos</label>
+              <label className="ck"><input type="checkbox" checked={f.fotos} onChange={(e) => set({ fotos: e.target.checked })} />{t('exp.fotos')}</label>
             </>
           )}
           <span style={{ flex: 1 }} />
           {hasFilters && (
-            <button type="button" className="pill-x" onClick={clear}><Icon name="x" size={14} stroke={3} />Limpiar</button>
+            <button type="button" className="pill-x" onClick={clear}><Icon name="x" size={14} stroke={3} />{t('exp.limpiar')}</button>
           )}
           <button
             type="button"
@@ -221,21 +229,21 @@ export default function Explore() {
             disabled={alreadyAlert}
             onClick={() => {
               addAlert({ q: f.q, cat: f.cat, district: f.district });
-              toast(`Te avisaremos de nuevos anuncios: ${alertLabel(f, (k) => CAT[k].name)}`);
+              toast(`Te avisaremos de nuevos anuncios: ${alertLabel(f, (k) => CAT[k]?.name ?? k)}`);
             }}
           >
             <Icon name="bell" size={18} />
-            {alreadyAlert ? 'Alerta activa' : 'Avísame de nuevos'}
+            {alreadyAlert ? t('exp.alerta') : t('exp.avisame')}
           </button>
         </div>
 
         {results.length === 0 ? (
           <div className="empty">
             <Icon name="search" size={40} />
-            No encontramos anuncios con esos filtros.
+            {t('exp.vacio')}
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-              <button type="button" className="btn-w" onClick={clear}>Ver todos</button>
-              <a className="btn-y" href={url('/anunciate')}>Publica lo que buscas</a>
+              <button type="button" className="btn-w" onClick={clear}>{t('exp.ver')}</button>
+              <a className="btn-y" href={url('/anunciate')}>{t('exp.publica')}</a>
             </div>
           </div>
         ) : (
@@ -248,7 +256,7 @@ export default function Explore() {
         {results.length > limit && (
           <div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}>
             <button type="button" className="btn-w" onClick={() => setLimit(limit + PAGE)}>
-              Ver más anuncios ({results.length - limit})
+              {t('exp.mas')} ({results.length - limit})
             </button>
           </div>
         )}

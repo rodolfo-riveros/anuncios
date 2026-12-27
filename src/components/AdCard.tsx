@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CAT, type Ad } from '../lib/data';
 import { cardSize, fmtPrice, timeAgo, url } from '../lib/format';
-import { toggleFav } from '../lib/store';
+import { toggleFav, useT } from '../lib/store';
 import Icon from './Icon';
 
 export const photoCount = (ad: Ad) => ad.photos.length || ad.photoLabels.length;
@@ -36,7 +36,7 @@ export function Photo({
       ) : (
         <span className="lbl">
           <Icon name="camera" size={16} stroke={2.2} />
-          {label ?? `FOTO · ${CAT[ad.cat].short}`}
+          {label ?? `FOTO · ${CAT[ad.cat]!.short}`}
         </span>
       )}
       {children}
@@ -47,7 +47,8 @@ export function Photo({
 export const adHref = (ad: Ad) => url(`/anuncio?id=${ad.id}`);
 
 export default function AdCard({ ad, fav, delay = 0 }: { ad: Ad; fav: boolean; delay?: number }) {
-  const c = CAT[ad.cat];
+  const t = useT();
+  const c = CAT[ad.cat]!;
   const n = photoCount(ad);
   const kicker = n === 0;
   return (
@@ -70,11 +71,11 @@ export default function AdCard({ ad, fav, delay = 0 }: { ad: Ad; fav: boolean; d
           <p className="mono" style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 700, letterSpacing: '.08em' }}>
             {c.short}
           </p>
-          <p>{c.kicker ?? 'ANUNCIO'}</p>
+          <p>{c.kicker || c.short}</p>
         </div>
       ) : (
         <Photo ad={ad} className={cardSize(ad.id)}>
-          {ad.top && <span className="badge-top">★ DESTACADO</span>}
+          {ad.top && <span className="badge-top">{t('exp.destacado')}</span>}
           <span className="badge-n">1/{n}</span>
         </Photo>
       )}

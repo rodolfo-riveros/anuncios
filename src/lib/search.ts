@@ -3,8 +3,8 @@ import { isPublic, norm, priceInPen } from './format';
 
 export type Sort = 'recientes' | 'precio-asc' | 'precio-desc' | 'populares';
 
-/** 'social' = ayuda social: personas desaparecidas y mascotas perdidas */
-export type CatFilter = CatKey | 'todo' | 'social';
+/** Clave de categoría, 'todo' o 'social' = ayuda social: personas desaparecidas y mascotas perdidas */
+export type CatFilter = CatKey;
 
 export interface Filters {
   q: string;
@@ -55,9 +55,10 @@ export function search(ads: Ad[], f: Filters, now = Date.now()) {
 
 export function filtersFromUrl(): Filters {
   const p = new URLSearchParams(location.search);
+  const cat = p.get('cat') ?? '';
   return {
     q: p.get('q') ?? '',
-    cat: (p.get('cat') as Filters['cat']) || 'todo',
+    cat: cat === 'social' || CAT[cat] ? cat : 'todo',
     district: p.get('lugar') ?? '',
     min: p.get('min') ?? '',
     max: p.get('max') ?? '',

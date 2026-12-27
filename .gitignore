@@ -5,3 +5,8 @@ dist/
 .env.*
 .DS_Store
 .claude/settings.local.json
+# configuración con la clave de MySQL y fotos subidas
+faro-config.php
+public/uploads/*
+!public/uploads/.htaccess
+.netlify/

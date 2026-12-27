@@ -1,0 +1,44 @@
+Options -Indexes
+ErrorDocument 404 /404.html
+AddDefaultCharset UTF-8
+
+# Páginas públicas: pasan por PHP para llevar los textos, colores y fotos guardados en el panel
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Siempre https, salvo en la computadora local y al validar el certificado
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+  # Sin esto, /anuncio?id=… redirige a /anuncio/?p=anuncio&id=…
+  DirectorySlash Off
+  RewriteRule ^(admin|panel|publicar)$ /$1/ [R=301,L]
+
+  RewriteRule ^$ api/pagina.php?p=inicio [END,QSA]
+  RewriteRule ^(anuncio|anunciate|seguridad|guardados)/?$ api/pagina.php?p=$1 [END,QSA]
+</IfModule>
+
+# Archivos ocultos (.git, .env…): nunca se entregan
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options nosniff
+  Header always set X-Frame-Options DENY
+  Header always set Referrer-Policy strict-origin-when-cross-origin
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+  Header always set Cross-Origin-Opener-Policy same-origin-allow-popups
+  Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
+  Header always unset X-Powered-By
+  Header unset X-Powered-By
+  #CSP#
+</IfModule>
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>

@@ -1,41 +1,16 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Explore from '../components/Explore';
-import { url } from '../lib/format';
+import { ComoFunciona } from '../components/Marco';
 ---
-<Layout active="explorar">
+<Layout active="explorar" portada>
   <Explore client:only="react">
     <div slot="fallback" class="wrap" style="padding:80px 32px;min-height:60vh">
-      <p class="kicker">CARGANDO ANUNCIOS…</p>
+      <p class="kicker">CARGANDO…</p>
     </div>
   </Explore>
 
   <section id="como" style="background:var(--blue);color:#fff;border-top:4px solid var(--y);scroll-margin-top:80px">
-    <div class="wrap" style="padding-top:64px;padding-bottom:64px">
-      <h2 style="margin:0 0 36px;font-size:clamp(36px,4vw,56px);font-weight:900;letter-spacing:-0.03em;line-height:1">
-        Anúnciate en 3 pasos. <span style="color:var(--y)">Sin comisiones.</span>
-      </h2>
-      <div class="steps">
-        <div class="step">
-          <span class="num">01</span>
-          <h3>Envíanos tu anuncio</h3>
-          <p>Llena el formulario o escríbenos por WhatsApp con tus fotos, precio y datos de contacto.</p>
-        </div>
-        <div class="step">
-          <span class="num">02</span>
-          <h3>Coordinamos contigo</h3>
-          <p>Te escribimos para confirmar los detalles y la ubicación en el mapa.</p>
-        </div>
-        <div class="step y">
-          <span class="num">03</span>
-          <h3>Lo publicamos: gratis en el lanzamiento</h3>
-          <p>Los primeros 3 meses todos los anuncios son gratis. Luego S/ 5 por 7 días con Yape, Plin o efectivo. Sale en menos de 2 horas.</p>
-        </div>
-      </div>
-      <div style="margin-top:40px;display:flex;flex-wrap:wrap;gap:16px;align-items:center">
-        <a href={url('/anunciate')} class="btn-y">Quiero anunciar</a>
-        <span class="mono" style="font-size:14px;color:#d6d6d6">¿Persona o mascota perdida? Publicar es siempre gratis.</span>
-      </div>
-    </div>
+    <ComoFunciona client:load />
   </section>
 </Layout>

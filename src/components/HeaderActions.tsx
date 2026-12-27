@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { isAdmin, useStore } from '../lib/store';
+import { useStore } from '../lib/store';
 import { url } from '../lib/format';
 import { matches } from '../lib/search';
 import Icon from './Icon';
@@ -9,13 +9,14 @@ export default function HeaderActions() {
   const favs = useStore((s) => s.favs);
   const alerts = useStore((s) => s.alerts);
   const ads = useStore((s) => s.ads);
+  const admin = useStore((s) => s.admin);
   const fresh = useMemo(
     () => alerts.reduce((n, a) => n + ads.filter((ad) => ad.createdAt > a.seenAt && matches(ad, a)).length, 0),
     [alerts, ads],
   );
   return (
     <>
-      {isAdmin() && (
+      {admin && (
         <a href={url('/admin')} className="mono hide-m" style={{ color: 'var(--y)', border: '2px solid var(--y)', padding: '4px 8px', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>
           ADMIN
         </a>

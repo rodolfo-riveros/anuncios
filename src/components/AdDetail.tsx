@@ -1,23 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CAT } from '../lib/data';
 import { daysLeft, fmtPrice, initials, isPublic, liveStatus, timeAgo, url, waLink } from '../lib/format';
-import { addReport, isAdmin, toast, toggleFav, trackView, trackWa, useStore } from '../lib/store';
+import { addReport, isAdmin, toast, toggleFav, trackView, trackWa, useStore, useT } from '../lib/store';
+import { lineas } from '../lib/textos';
 import { MiniCard, Photo, photoCount } from './AdCard';
+import conDatos from './conDatos';
 import Icon from './Icon';
 import MapView from './MapView';
 
-/** Desplaza el centro de forma estable para no revelar la ubicación exacta */
-function fuzz(id: string, lat: number, lng: number) {
-  let h = 0;
-  for (const ch of id) h = (h * 33 + ch.charCodeAt(0)) >>> 0;
-  const ang = (h % 360) * (Math.PI / 180);
-  const d = 0.0018; // ~200 m
-  return [lat + Math.sin(ang) * d, lng + Math.cos(ang) * d] as const;
-}
+/** Misma cuadrícula que usa el servidor: el administrador ve la zona tal como la ve el público */
+const zona = (n: number) => Math.round(n / 0.004) * 0.004;
 
-const REASONS = ['Es una estafa o pide adelantos', 'Información falsa o engañosa', 'Ya se vendió / no está disponible', 'Contenido ofensivo', 'Otro motivo'];
+export default conDatos(AdDetail);
 
-export default function AdDetail() {
+function AdDetail() {
+  const t = useT();
+  const negocio = useStore((s) => s.settings.ownerName);
+  const reasons = lineas(t('det.motivos'));
   const id = useMemo(() => new URLSearchParams(location.search).get('id') ?? '', []);
   const ads = useStore((s) => s.ads);
   const favs = useStore((s) => s.favs);
@@ -25,7 +24,7 @@ export default function AdDetail() {
   const [idx, setIdx] = useState(0);
   const [zoom, setZoom] = useState(false);
   const [report, setReport] = useState(false);
-  const [reason, setReason] = useState(REASONS[0]!);
+  const [reason, setReason] = useState(reasons[0] ?? 'Otro motivo');
   const [detail, setDetail] = useState('');
   const admin = useMemo(() => isAdmin(), []);
   const [copied, setCopied] = useState(false);
@@ -33,7 +32,7 @@ export default function AdDetail() {
   useEffect(() => {
     if (ad) {
       trackView(ad.id);
-      document.title = `${ad.title} · ${fmtPrice(ad)} — Faro Central`;
+      document.title = `${ad.title} · ${fmtPrice(ad)} — ${negocio}`;
     }
   }, [ad?.id]);
 
@@ -81,7 +80,7 @@ export default function AdDetail() {
       <div className="wrap" style={{ padding: '80px 32px', minHeight: '60vh' }}>
         <div className="empty">
           <Icon name="search" size={40} />
-          Este anuncio no existe o fue eliminado.
+          {t('det.noexiste')}
           <a className="btn-y" href={url('/')}>Ver anuncios</a>
         </div>
       </div>
@@ -92,13 +91,13 @@ export default function AdDetail() {
   const st = liveStatus(ad);
   const fav = favs.includes(ad.id);
   const labels = ad.photos.length ? ad.photos.map((_, i) => `Foto ${i + 1}`) : ad.photoLabels;
-  const [mlat, mlng] = ad.exact ? [ad.lat, ad.lng] : fuzz(ad.id, ad.lat, ad.lng);
+  const [mlat, mlng] = ad.exact ? [ad.lat, ad.lng] : [zona(ad.lat), zona(ad.lng)];
   const shareUrl = location.href;
-  const waText = `Hola ${ad.seller.name.split(' ')[0]}, vi tu anuncio en Faro Central: "${ad.title}" (${fmtPrice(ad)}). ¿Sigue disponible? ${shareUrl}`;
+  const waText = t('det.mensaje', { cliente: ad.seller.name.split(' ')[0]!, titulo: ad.title, monto: fmtPrice(ad), enlace: shareUrl });
   const left = daysLeft(ad);
 
   const share = async () => {
-    const data = { title: ad.title, text: `${ad.title} · ${fmtPrice(ad)} en Faro Central`, url: shareUrl };
+    const data = { title: ad.title, text: `${ad.title} · ${fmtPrice(ad)} en ${negocio}`, url: shareUrl };
     if (navigator.share) {
       try { await navigator.share(data); return; } catch { /* cancelado */ }
     }
@@ -120,7 +119,7 @@ export default function AdDetail() {
       style={big ? { width: '100%', height: '100%' } : { height: 'clamp(280px, 48vw, 520px)', border: '3px solid var(--ink)', boxShadow: '8px 8px 0 var(--ink)' }}
       label={n ? `FOTO ${idx + 1} · ${(labels[idx] ?? '').toUpperCase()}` : `SIN FOTOS · ${c.short}`}
     >
-      {ad.top && !big && <span className="badge-top" style={{ top: 16, left: 16, fontSize: 13 }}>★ DESTACADO</span>}
+      {ad.top && !big && <span className="badge-top" style={{ top: 16, left: 16, fontSize: 13 }}>{t('exp.destacado')}</span>}
       {n > 0 && <span className="badge-n" style={{ bottom: 16, right: 16, fontSize: 14 }}>{idx + 1} / {n}</span>}
       {n > 1 && (
         <>
@@ -157,7 +156,7 @@ export default function AdDetail() {
       )}
       {!admin && !isPublic(ad) && (
         <div style={{ padding: '14px 18px', border: '3px solid var(--ink)', background: '#d9d9d4', fontWeight: 800 }}>
-          {st === 'vendido' ? 'Este anuncio ya fue cerrado por su autor.' : 'Este anuncio ya no está vigente.'}
+          {st === 'vendido' ? t('det.cerrado') : t('det.vencido')}
         </div>
       )}
 
@@ -177,30 +176,30 @@ export default function AdDetail() {
           </div>
 
           <section className="box">
-            <h2>Descripción</h2>
+            <h2>{t('det.descripcion')}</h2>
             <p style={{ fontSize: 18, lineHeight: 1.55, maxWidth: '68ch', whiteSpace: 'pre-line' }}>{ad.desc}</p>
             {ad.tags.length > 0 && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                {ad.tags.map((t) => <span key={t} className="tag">{t}</span>)}
+                {ad.tags.map((x) => <span key={x} className="tag">{x}</span>)}
               </div>
             )}
           </section>
 
           <section className="box" style={{ padding: 0, gap: 0 }}>
             <div style={{ padding: '22px 28px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, borderBottom: '3px solid var(--ink)' }}>
-              <h2>Ubicación</h2>
+              <h2>{t('det.ubicacion')}</h2>
               <a
                 href={`https://www.google.com/maps/search/?api=1&query=${mlat.toFixed(5)},${mlng.toFixed(5)}`}
                 target="_blank"
                 rel="noopener"
                 className="act y"
               >
-                Abrir en Google Maps
+                {t('det.mapa')}
               </a>
             </div>
             <div style={{ position: 'relative' }}>
               <MapView lat={mlat} lng={mlng} exact={ad.exact} />
-              <span className="map-tag">{ad.district.toUpperCase()}, CUSCO · {ad.exact ? 'PUNTO EXACTO' : 'ZONA APROXIMADA'}</span>
+              <span className="map-tag">{ad.district.toUpperCase()}, CUSCO · {ad.exact ? t('det.exacto') : t('det.aprox')}</span>
             </div>
           </section>
         </div>
@@ -217,14 +216,14 @@ export default function AdDetail() {
             </div>
             <h1 style={{ fontSize: 36, lineHeight: 1.02, fontWeight: 900, letterSpacing: '-0.025em' }}>{ad.title}</h1>
             <p style={{ fontSize: 52, fontWeight: 900, letterSpacing: '-0.04em', lineHeight: 1 }}>{fmtPrice(ad)}</p>
-            <a href={waLink(ad.seller.phone, waText)} target="_blank" rel="noopener" className="cbtn wa" style={{ background: 'var(--wa)' }} onClick={() => trackWa(ad.id)}>
-              <Icon name="wa" size={22} />Escribir por WhatsApp
+            {ad.seller.phone && <><a href={waLink(ad.seller.phone, waText)} target="_blank" rel="noopener" className="cbtn wa" style={{ background: 'var(--wa)' }} onClick={() => trackWa(ad.id)}>
+              <Icon name="wa" size={22} />{t('det.wa')}
             </a>
             <a href={`tel:+51${ad.seller.phone}`} className="cbtn" style={{ background: 'var(--y)' }}>
-              <Icon name="phone" size={22} />Llamar
-            </a>
+              <Icon name="phone" size={22} />{t('det.llamar')}
+            </a></>}
             <button type="button" className="cbtn" onClick={share}>
-              <Icon name={copied ? 'check' : 'share'} size={22} />{copied ? '¡Enlace copiado!' : 'Compartir anuncio'}
+              <Icon name={copied ? 'check' : 'share'} size={22} />{copied ? '¡Enlace copiado!' : t('det.compartir')}
             </button>
             <p className="mono" style={{ fontSize: 12, display: 'flex', gap: 14, color: 'var(--muted)' }}>
               <span style={{ display: 'inline-flex', gap: 5, alignItems: 'center' }}><Icon name="eye" size={14} />{ad.views} vistas</span>
@@ -241,23 +240,23 @@ export default function AdDetail() {
               </div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 15, fontWeight: 700 }}>
-              {ad.seller.verified && <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Icon name="check" size={18} stroke={2.6} />Celular verificado por SMS</span>}
-              {ad.status !== 'pend' && <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Icon name="check" size={18} stroke={2.6} />{c.free ? 'Anuncio comunitario gratuito' : 'Pago del anuncio confirmado'}</span>}
+              {ad.seller.verified && <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Icon name="check" size={18} stroke={2.6} />{t('det.verificado')}</span>}
+              {ad.status !== 'pend' && <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Icon name="check" size={18} stroke={2.6} />{c.free ? t('det.comunitario') : t('det.revisado')}</span>}
             </div>
             {others.length > 0 && <a href="#otros" style={{ fontWeight: 800, fontSize: 15 }}>Ver sus otros anuncios ({others.length})</a>}
           </section>
 
           <section style={{ background: 'var(--y)', border: '3px solid var(--ink)', padding: 24, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <h2 style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 20, fontWeight: 900 }}><Icon name="shield" size={22} />Trata seguro</h2>
-            <p style={{ fontSize: 16, lineHeight: 1.45 }}>Visita el lugar antes de pagar. Nunca envíes adelantos por Yape a desconocidos. Pide ver los documentos originales.</p>
-            <a href={url('/seguridad')} style={{ fontWeight: 800, fontSize: 15 }}>Más consejos de seguridad</a>
+            <h2 style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 20, fontWeight: 900 }}><Icon name="shield" size={22} />{t('det.seguro_titulo')}</h2>
+            <p style={{ fontSize: 16, lineHeight: 1.45 }}>{t('det.seguro')}</p>
+            <a href={url('/seguridad')} style={{ fontWeight: 800, fontSize: 15 }}>{t('det.consejos')}</a>
           </section>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, fontSize: 14 }}>
             <span className="mono" style={{ fontWeight: 700 }}>ID {ad.id}{st === 'activo' || st === 'vence' ? ` · VENCE EN ${left} DÍA${left === 1 ? '' : 'S'}` : ''}</span>
             {!admin && (
               <button type="button" onClick={() => setReport(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, background: 'none', border: 0, textDecoration: 'underline', cursor: 'pointer', fontSize: 14, padding: 0 }}>
-                <Icon name="flag" size={16} />Reportar anuncio
+                <Icon name="flag" size={16} />{t('det.reportar')}
               </button>
             )}
           </div>
@@ -273,7 +272,7 @@ export default function AdDetail() {
 
       {related.length > 0 && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: 20, marginTop: 16 }}>
-          <h2 style={{ fontSize: 32, fontWeight: 900, letterSpacing: '-0.02em', borderBottom: '3px solid var(--ink)', paddingBottom: 12 }}>Parecidos en el Valle</h2>
+          <h2 style={{ fontSize: 32, fontWeight: 900, letterSpacing: '-0.02em', borderBottom: '3px solid var(--ink)', paddingBottom: 12 }}>{t('det.parecidos')}</h2>
           <div className="rel">{related.map((a) => <MiniCard key={a.id} ad={a} />)}</div>
         </section>
       )}
@@ -296,15 +295,16 @@ export default function AdDetail() {
             aria-labelledby="rep-h"
             onSubmit={(e) => {
               e.preventDefault();
-              addReport(ad.id, reason, detail.trim());
-              setReport(false);
-              setDetail('');
-              toast('Gracias. Revisaremos el anuncio en menos de 24 h.');
+              void addReport(ad.id, reason, detail.trim()).then((ok) => {
+                if (!ok) return;
+                setReport(false);
+                setDetail('');
+              });
             }}
           >
-            <h2 id="rep-h">Reportar anuncio</h2>
+            <h2 id="rep-h">{t('det.reportar')}</h2>
             <p style={{ fontSize: 15 }}>¿Qué problema tiene “{ad.title}”?</p>
-            {REASONS.map((r) => (
+            {reasons.map((r) => (
               <label key={r} className="radio">
                 <input type="radio" name="reason" value={r} checked={reason === r} onChange={() => setReason(r)} />
                 {r}

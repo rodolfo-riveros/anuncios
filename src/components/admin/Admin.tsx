@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AD_DAYS, DAY } from '../../lib/data';
-import { daysLeft, fmtNum, liveStatus, timeAgo, url } from '../../lib/format';
-import { startSimulation } from '../../lib/sim';
-import { isAdmin, login, logout, renewAd, setSettings, toast, useStore } from '../../lib/store';
+import { DAY } from '../../lib/data';
+import { daysLeft, fmtNum, isFreeNow, isSocial, liveStatus, shortName, timeAgo, url, waLink } from '../../lib/format';
+import { PHONE_EJEMPLO, promoActive } from '../../lib/config';
+import { cargar, getState, login, logout, renewAd, toast, useStore, useT } from '../../lib/store';
+import conDatos from '../conDatos';
 import Icon, { type IconName } from '../Icon';
 import AdEditor from './AdEditor';
-import { AdsAdmin, Payments, Reports, Requests, Settings } from './Sections';
+import { Categories, Districts, Settings, Texts, WhatsApp } from './Config';
+import { AdsAdmin, Payments, Reports, Requests } from './Sections';
 import { Bars, Head, PayModal, Stat, useCountUp } from './ui';
 
-export type Section = 'resumen' | 'solicitudes' | 'anuncios' | 'editar' | 'pagos' | 'reportes' | 'ajustes';
+export type Section = 'resumen' | 'solicitudes' | 'anuncios' | 'editar' | 'pagos' | 'reportes' | 'whatsapp' | 'textos' | 'categorias' | 'distritos' | 'ajustes';
 
 export interface Nav {
   go: (s: Section, params?: Record<string, string>) => void;
@@ -16,43 +18,51 @@ export interface Nav {
 
 const MENU: [Section, string, IconName][] = [
   ['resumen', 'Resumen', 'todo'],
-  ['solicitudes', 'Solicitudes', 'chat'],
+  ['solicitudes', 'Solicitudes', 'bell'],
   ['anuncios', 'Anuncios', 'list'],
   ['editar', 'Publicar nuevo', 'plus'],
   ['pagos', 'Pagos', 'card'],
   ['reportes', 'Reportes', 'flag'],
+  ['whatsapp', 'WhatsApp', 'wa'],
+  ['textos', 'Textos', 'chat'],
+  ['categorias', 'Categorías', 'filter'],
+  ['distritos', 'Distritos', 'pin'],
   ['ajustes', 'Ajustes', 'user'],
 ];
 
-export default function Admin() {
-  const [authed, setAuthed] = useState(isAdmin);
-  return authed ? <Shell onLogout={() => { logout(); setAuthed(false); }} /> : <Login onOk={() => setAuthed(true)} />;
+export default conDatos(Admin);
+
+function Admin() {
+  return useStore((s) => s.admin) ? <Shell /> : <Login />;
 }
 
-function Login({ onOk }: { onOk: () => void }) {
+function Login() {
   const [u, setU] = useState('');
   const [p, setP] = useState('');
-  const [bad, setBad] = useState(false);
+  const [bad, setBad] = useState('');
+  const [busy, setBusy] = useState(false);
   return (
     <div className="wrap" style={{ padding: '64px 16px 96px', display: 'flex', justifyContent: 'center' }}>
       <form
         className="box fadein"
         style={{ width: 'min(440px, 100%)', boxShadow: '10px 10px 0 var(--ink)', gap: 18 }}
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          if (login(u, p)) onOk();
-          else setBad(true);
+          setBusy(true);
+          const error = await login(u, p);
+          // si ingresó, este formulario ya no está en pantalla
+          if (error) {
+            setBad(error);
+            setBusy(false);
+          }
         }}
       >
         <p className="kicker" style={{ fontSize: 13 }}>SOLO PARA EL PROPIETARIO</p>
         <h1 style={{ fontSize: 40, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1 }}>Ingresar al panel</h1>
-        <label className="fld">Usuario<input className={`inp ${bad ? 'bad' : ''}`} value={u} onChange={(e) => { setU(e.target.value); setBad(false); }} autoComplete="username" autoFocus /></label>
-        <label className="fld">Contraseña<input className={`inp ${bad ? 'bad' : ''}`} type="password" value={p} onChange={(e) => { setP(e.target.value); setBad(false); }} autoComplete="current-password" /></label>
-        {bad && <span className="err" role="alert">Usuario o contraseña incorrectos.</span>}
-        <button type="submit" className="btn-y">Entrar</button>
-        <p className="mono" style={{ fontSize: 11, color: '#666', lineHeight: 1.5 }}>
-          DEMO: las credenciales de prueba están en src/lib/config.ts. Este acceso no es seguro hasta conectarlo a un servidor.
-        </p>
+        <label className="fld">Usuario<input className={`inp ${bad ? 'bad' : ''}`} value={u} onChange={(e) => { setU(e.target.value); setBad(''); }} autoComplete="username" autoFocus /></label>
+        <label className="fld">Contraseña<input className={`inp ${bad ? 'bad' : ''}`} type="password" value={p} onChange={(e) => { setP(e.target.value); setBad(''); }} autoComplete="current-password" /></label>
+        {bad && <span className="err" role="alert">{bad}</span>}
+        <button type="submit" className="btn-y" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button>
       </form>
     </div>
   );
@@ -63,11 +73,10 @@ function readUrl() {
   return { s: (p.get('s') as Section) || 'resumen', id: p.get('id') ?? undefined, sol: p.get('sol') ?? undefined };
 }
 
-function Shell({ onLogout }: { onLogout: () => void }) {
+function Shell() {
   const [route, setRoute] = useState(readUrl);
   const requests = useStore((s) => s.requests);
   const reports = useStore((s) => s.reports);
-  const simulate = useStore((s) => s.settings.simulate);
 
   const go: Nav['go'] = (s, params = {}) => {
     const q = new URLSearchParams({ ...(s === 'resumen' ? {} : { s }), ...params }).toString();
@@ -82,10 +91,17 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  // busca solicitudes y reportes nuevos cada minuto
   useEffect(() => {
-    if (!simulate) return;
-    return startSimulation();
-  }, [simulate]);
+    const id = setInterval(async () => {
+      if (document.hidden) return;
+      const antes = new Set(getState().requests.map((r) => r.id));
+      await cargar();
+      const nuevas = getState().requests.filter((r) => !antes.has(r.id));
+      if (nuevas.length) toast(nuevas.length === 1 ? `Nueva solicitud de ${nuevas[0]!.name}` : `${nuevas.length} solicitudes nuevas`);
+    }, 60_000);
+    return () => clearInterval(id);
+  }, []);
 
   const badge: Partial<Record<Section, number>> = {
     solicitudes: requests.filter((r) => r.status === 'nueva').length,
@@ -108,12 +124,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
             );
           })}
           <div style={{ borderTop: '3px solid var(--ink)', margin: '8px 0' }} className="hide-m" />
-          <button type="button" className={`nav ${simulate ? 'on' : ''}`} onClick={() => { setSettings({ simulate: !simulate }); toast(simulate ? 'Simulación detenida' : 'Simulación en vivo activada'); }} title="Simula visitas, clics y solicitudes">
-            <span style={{ width: 12, height: 12, borderRadius: '50%', background: simulate ? '#25D366' : '#bbb', boxShadow: simulate ? '0 0 0 3px rgba(37,211,102,.35)' : 'none', flex: 'none' }} className={simulate ? 'ping-dot' : ''} />
-            {simulate ? 'Simulación: ON' : 'Simulación: OFF'}
-          </button>
           <a href={url('/')} className="nav" target="_blank" rel="noopener"><Icon name="eye" size={20} />Ver sitio</a>
-          <button type="button" className="nav" onClick={onLogout}><Icon name="back" size={20} />Salir</button>
+          <button type="button" className="nav" onClick={() => void logout()}><Icon name="back" size={20} />Salir</button>
         </nav>
         <div className="content">
           {route.s === 'resumen' && <Summary go={go} />}
@@ -122,7 +134,11 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           {route.s === 'editar' && <AdEditor key={`${route.id}-${route.sol}`} editId={route.id} requestId={route.sol} onExit={(to) => go(to)} />}
           {route.s === 'pagos' && <Payments />}
           {route.s === 'reportes' && <Reports go={go} />}
-          {route.s === 'ajustes' && <Settings onLogout={onLogout} />}
+          {route.s === 'ajustes' && <Settings />}
+          {route.s === 'whatsapp' && <WhatsApp />}
+          {route.s === 'textos' && <Texts />}
+          {route.s === 'categorias' && <Categories />}
+          {route.s === 'distritos' && <Districts />}
         </div>
       </div>
     </div>
@@ -138,6 +154,7 @@ function Summary({ go }: Nav) {
   const payments = useStore((s) => s.payments);
   const activity = useStore((s) => s.activity);
   const settings = useStore((s) => s.settings);
+  const t = useT();
   const [renew, setRenew] = useState<string | null>(null);
   const e = useCountUp();
   const now = Date.now();
@@ -176,6 +193,14 @@ function Summary({ go }: Nav) {
         <button type="button" className="btn-y" onClick={() => go('editar')}><Icon name="plus" size={20} stroke={3} />Publicar anuncio</button>
       </Head>
 
+      {settings.ownerPhone === PHONE_EJEMPLO && (
+        <div role="alert" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, padding: '18px 22px', border: '3px solid var(--ink)', background: 'var(--y)' }}>
+          <Icon name="wa" size={28} />
+          <p style={{ flex: '1 1 280px', fontSize: 16 }}><b>Falta tu número de WhatsApp.</b> El sitio está usando uno de ejemplo y las solicitudes no te llegarán.</p>
+          <button type="button" className="btn-k" style={{ minHeight: 46 }} onClick={() => go('whatsapp')}>Poner mi número</button>
+        </div>
+      )}
+
       <div className="tiles">
         <Stat k="INGRESOS DEL MES" v={`S/ ${fmt(income)}`} tone="k" />
         <Stat k="ANUNCIOS ACTIVOS" v={fmt(live.length)} delay={0.06} />
@@ -189,16 +214,6 @@ function Summary({ go }: Nav) {
         <Stat k="PENDIENTES DE PAGO" v={fmt(st.filter((x) => x.st === 'pend').length)} delay={0.22} />
       </div>
 
-      {!settings.simulate && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, padding: '18px 22px', border: '3px dashed var(--ink)', background: '#fffbe0' }}>
-          <Icon name="eye" size={28} />
-          <p style={{ flex: '1 1 300px', fontSize: 16 }}>
-            <b>¿Quieres ver el sitio “en vivo”?</b> Activa la simulación: llegarán visitas, clics a WhatsApp y solicitudes nuevas de clientes ficticios.
-          </p>
-          <button type="button" className="btn-k" style={{ minHeight: 46 }} onClick={() => { setSettings({ simulate: true }); toast('Simulación en vivo activada'); }}>Activar simulación</button>
-        </div>
-      )}
-
       <div className="duo">
         <section className="box" style={{ padding: 24, gap: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
@@ -210,7 +225,7 @@ function Summary({ go }: Nav) {
         <section className="box" style={{ padding: 24, gap: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
             <h2 style={{ fontSize: 22 }}>Vistas por día</h2>
-            {settings.simulate && <span className="mono" style={{ fontSize: 12, fontWeight: 700, color: '#1a8f4a' }}>● EN VIVO</span>}
+            <span className="mono" style={{ fontSize: 12, fontWeight: 700 }}>ÚLTIMOS 7 DÍAS</span>
           </div>
           <Bars data={weekViews} labels={['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM']} height={150} />
         </section>
@@ -249,13 +264,13 @@ function Summary({ go }: Nav) {
       {soon.length > 0 && (
         <section className="box" style={{ padding: 24, gap: 12 }}>
           <h2 style={{ fontSize: 22 }}>Por vencer o vencidos</h2>
-          <p style={{ fontSize: 14, color: 'var(--muted)' }}>Escríbeles para ofrecer la renovación de S/ {settings.adPrice}.</p>
+          <p style={{ fontSize: 14, color: 'var(--muted)' }}>{promoActive(settings) ? 'Escríbeles para ofrecer la renovación gratis.' : `Escríbeles para ofrecer la renovación de S/ ${settings.adPrice}.`}</p>
           {soon.map(({ a }) => {
             const d = daysLeft(a, now);
             return (
               <div key={a.id} className="line" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
                 <span style={{ flex: '1 1 220px' }}><b>{a.title}</b><br /><span className="mono" style={{ fontSize: 12 }}>{a.id} · {a.seller.name} · {d > 0 ? `VENCE EN ${d} DÍA${d === 1 ? '' : 'S'}` : 'VENCIDO'}</span></span>
-                <a className="act" target="_blank" rel="noopener" href={`https://wa.me/51${a.seller.phone}?text=${encodeURIComponent(`Hola ${a.seller.name.split(' ')[0]}, tu anuncio "${a.title}" en Faro Central ${d > 0 ? `vence en ${d} días` : 'ya venció'}. ¿Deseas renovarlo por S/ ${settings.adPrice} y ${AD_DAYS} días más?`)}`}>
+                <a className="act" target="_blank" rel="noopener" href={waLink(a.seller.phone, t(isSocial(a.cat) ? 'wa.vence_promo' : 'wa.vence', { cliente: shortName(a.seller.name), titulo: a.title, codigo: a.id, estado: d > 0 ? `vence en ${d} día${d === 1 ? '' : 's'}` : 'ya venció' }))}>
                   <Icon name="wa" size={16} />Avisar
                 </a>
                 <button type="button" className="act k" onClick={() => setRenew(a.id)}>Renovar</button>
@@ -266,8 +281,8 @@ function Summary({ go }: Nav) {
       )}
 
       {renew && (
-        <PayModal title={`Renovar ${AD_DAYS} días`} amount={settings.adPrice} onClose={() => setRenew(null)}
-          onConfirm={(m) => { renewAd(renew, m); setRenew(null); toast(`Renovado por ${AD_DAYS} días`); }} />
+        <PayModal title={`Renovar ${settings.adDays} días`} amount={settings.adPrice} free={isFreeNow(ads.find((a) => a.id === renew)?.cat ?? '')} onClose={() => setRenew(null)}
+          onConfirm={(m) => { void renewAd(renew, m); setRenew(null); }} />
       )}
     </>
   );

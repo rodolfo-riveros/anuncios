@@ -4,33 +4,31 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-**Faro Central** (formerly Pregón; storage keys and repo still say `pregon`) — a classifieds site for the Valle Sagrado (Urubamba, Cusco, Peru). UI text, code comments and identifiers are in Spanish; keep new user-facing text in Spanish. It is currently a **front-end-only demo**: no server or database, all data lives in the browser's `localStorage`, seeded with fake data.
+**Faro Central** (formerly Pregón) — a classifieds site for the Valle Sagrado (Urubamba, Cusco, Peru). UI text, comments and identifiers are in Spanish; keep new user-facing text in Spanish. Static Astro/React front end + plain PHP 8 API + MySQL, meant for shared hosting.
 
-Business model baked into the code: each ad costs S/ 5 for 7 days (`AD_DAYS`), featuring ("destacar") costs S/ 3 more. All ads are free during the launch promo (`PROMO_END` in `src/lib/config.ts`). Categories with `free: true` (`personas` = missing people, `mascotas` = lost pets) are always free — "ayuda social"; use `isSocial` / `isFreeNow` from `format.ts` for pricing decisions. The `'social'` pseudo-category in search filters matches both, and `AyudaSocial.tsx` is a modal (mounted in `Layout.astro`) that lists them, auto-opening once per session. Advertisers never self-publish — they submit a request (`/anunciate`) and the owner reviews, charges (Yape/Plin/cash) and publishes from `/admin`.
+Business model: an ad costs `adPrice` for `adDays` days, featuring costs `topPrice` more; everything is free while the promo is active. Categories with `free: true` are always free ("ayuda social"). Prices, days, promo, categories, districts and all site texts are edited in the admin panel — never hardcode them. Advertisers never self-publish: they submit a request (`/anunciate`), which is saved and then opens WhatsApp to `settings.ownerPhone`; the owner publishes from `/admin`. WhatsApp is the only contact/payment channel for advertisers — don't add others.
 
 ## Commands
 
 ```bash
-npm install
-npm run dev       # http://localhost:4321 (also defined as "pregon-dev" in .claude/launch.json)
-npm run build     # static site → dist/
-npm run preview   # serve the build
-npx tsc --noEmit  # type check .ts/.tsx (`npm run check` / astro check refuses TypeScript 7); there are no tests or linter
+npm run dev       # http://localhost:4321; proxies /api and /uploads to XAMPP's Apache (override with API_ORIGIN)
+npm run build     # static site + PHP → dist/ (local config and uploads are stripped)
+npx tsc --noEmit  # type check (`astro check` refuses TypeScript 7); there are no tests or linter
+php -l public/api/<file>.php
 ```
 
-Node 20+ locally; Netlify builds with Node 22 (`netlify.toml`, publishes `dist/`).
+Run without Apache: `FARO_CONFIG=/path/config.php php -S localhost:8098 -t dist` after a build.
 
 ## Architecture
 
-- **Astro 7 static site + React 19 islands.** Each page in `src/pages/*.astro` is a thin shell that mounts one React component with `client:only="react"` (plus a fallback slot). There is no SSR of app content — everything renders client-side because all data comes from `localStorage`. `Layout.astro` provides header/footer/mobile nav and mounts `HeaderActions` and `Toaster` islands.
-- **Routing uses query strings, not dynamic routes**: ad detail is `/anuncio?id=PG-00412`; search filters are serialized into the URL (`src/lib/search.ts` `filtersFromUrl`/`filtersToQuery`). Redirects `/publicar → /anunciate` and `/panel → /admin` live in `astro.config.mjs`. Build internal links with `url()` from `src/lib/format.ts` (respects `BASE_URL`).
-- **Single global store** — `src/lib/store.ts`:
-  - One `State` object persisted as JSON under `localStorage` key `pregon:v3` (with a `v: 3` version check; bump the key/version if the shape changes incompatibly — mismatches reset to seed data).
-  - `setState(fn)` is immutable-update style, persists first and only commits/notifies if the write succeeds (quota errors surface a toast — photos are stored as compressed data URLs, so space is a real limit).
-  - React reads via `useStore(selector)` (`useSyncExternalStore`). Selectors must return existing slices of state, not freshly built arrays/objects, or they'll cause infinite re-renders. Cross-tab sync works through the `storage` event.
-  - Domain actions (`patchAd`, `renewAd`, `boostAd`, `addRequest`, `trackView`, favourites, alerts…) are exported from here. The README's roadmap is to swap this module for a real backend **keeping its interface**, so put data access here rather than in components.
-- **Domain types and seed data** — `src/lib/data.ts` (categories, districts, `Ad`/`AdRequest`/`Report` types, prices, seed generators). Ad "live" status (active / expiring / expired…) is derived from timestamps in `format.ts` (`liveStatus`, `isPublic`), not stored.
-- **Admin** — `src/components/admin/`. Login is a client-side check against `DEMO_ADMIN` in `src/lib/config.ts` with a `sessionStorage` flag (insecure by design for the demo). `src/lib/sim.ts` runs a fake-activity simulation (views, WhatsApp clicks, new requests) while the panel is open, toggled by `settings.simulate`.
-- **Maps** — Leaflet + OpenStreetMap in `MapView.tsx`; must stay client-only.
-- **Styling** — hand-written CSS in `src/styles/global.css`, neo-brutalist look (thick borders, hard shadows); navy/yellow palette via CSS vars (`--night`, `--ink`, `--blue`, `--y`, `--y2`) — use the vars, not hex literals. The logo is `src/components/LogoMark.astro` (lighthouse in a hexagon) and `public/favicon.svg`, fonts Archivo + Space Mono via Fontsource. No CSS framework.
-- TypeScript uses Astro's `strict` preset.
+- **API** (`public/api/`): `GET index.php` returns everything the page needs (`datosPagina()`; private lists only with an admin session). `POST index.php?r=<acción>` runs a function from the `PUBLICAS`/`PRIVADAS` maps; private actions return the fresh data in `datos`. All POSTs need the `X-Faro: 1` header (CSRF). Validate with the helpers in `lib.php` and throw `ErrorApi` for messages shown to the user.
+- Config is `faro-config.php`, one level above the web root (repo root locally; gitignored). Schema in `esquema.sql`; `instalar.php` creates tables, seed catalog (`base.json`) and optional sample data (`demo.json`, rows flagged `demo = 1`). There is no migration system: schema changes need an ALTER for existing installs.
+- The server decides prices, free status and expiry; the client only displays them. For ads without `exact`, the public only receives grid-snapped coordinates, and no phone for ads that are no longer live.
+- `pagina.php` serves the public HTML (via `public/.htaccess` rewrites) with the saved title, description, OG image, colors and icon; a new public page must be added to the rewrite and to its whitelist.
+- Security headers live in `public/.htaccess`. `#CSP#` is replaced at build with a policy containing the inline-script hashes, so new external origins (images, tiles, scripts) must be added in `astro.config.mjs`. `uploads/.htaccess` only serves names generated by the API.
+- Photos travel as data URLs, are re-encoded with GD and stored in `/uploads/`; `limpiarFotos()` deletes files no longer referenced.
+- **Store** (`src/lib/store.ts`): single state loaded from the API at startup; `useStore(selector)` must return existing slices, not new arrays/objects. Admin actions are async, return a boolean and show their own toast. Favourites, recents and alerts live in `localStorage` (`faro:visitante`).
+- `CAT`, `CATEGORIES`, `DISTRICTS` (`data.ts`) are filled when data arrives, so page components are wrapped in `conDatos()`. Components in `Marco.tsx` are server-rendered with default texts and must not depend on them.
+- **Texts**: `src/lib/textos.ts` holds every editable text with its default; use `const t = useT(); t('clave')`. MySQL stores only overrides. A `_promo` key replaces its base key while the promo is active.
+- Routing uses query strings (`/anuncio?id=PG-00412`). Build internal links with `url()`.
+- **Styling**: hand-written CSS in `src/styles/global.css`, neo-brutalist; use the CSS vars, not hex literals.
