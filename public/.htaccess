@@ -17,6 +17,10 @@ AddDefaultCharset UTF-8
   DirectorySlash Off
   RewriteRule ^(admin|panel|publicar)$ /$1/ [R=301,L]
 
+  # Fotos guardadas fuera de la carpeta pública
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^uploads/([a-f0-9]{24}\.(jpg|png))$ api/foto.php?f=$1 [END]
+
   RewriteRule ^$ api/pagina.php?p=inicio [END,QSA]
   RewriteRule ^(anuncio|anunciate|seguridad|guardados)/?$ api/pagina.php?p=$1 [END,QSA]
 </IfModule>

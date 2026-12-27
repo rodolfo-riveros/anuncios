@@ -234,7 +234,8 @@ function limitar(string $que, int $max, int $minutos): void
 
 function carpetaFotos(): string
 {
-    return dirname(__DIR__) . '/uploads';
+    // fuera de la carpeta pública sobreviven a los despliegues automáticos, que la vacían (ver foto.php)
+    return rtrim((string) (config()['carpeta_fotos'] ?? ''), '/') ?: dirname(__DIR__) . '/uploads';
 }
 
 /**

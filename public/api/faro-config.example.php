@@ -18,4 +18,8 @@ return [
 
     // Inventa una frase larga. Te la pide el instalador una sola vez.
     'clave_instalacion' => '',
+
+    // Si el hosting despliega solo desde GitHub, cada despliegue vacía la carpeta pública:
+    // quita las // para guardar las fotos junto a este archivo.
+    // 'carpeta_fotos' => __DIR__ . '/faro-fotos',
 ];

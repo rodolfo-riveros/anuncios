@@ -40,7 +40,9 @@ Necesitas un hosting con **PHP 8 y MySQL** (cualquier plan con cPanel) y el siti
 
 Para **actualizar**, repite los pasos 1 y 3. No borres `public_html/uploads/`: ahí están las fotos de los anuncios.
 
-**Respaldo:** exporta la base desde phpMyAdmin y descarga `uploads/`. Con eso se recupera todo.
+**Con despliegue automático desde GitHub** (Hostinger): cada push a `main` publica el sitio y **vacía `public_html/`**. Define `carpeta_fotos` en `faro-config.php` para guardar las fotos fuera de esa carpeta.
+
+**Respaldo:** exporta la base desde phpMyAdmin y descarga `uploads/` (o `carpeta_fotos`). Con eso se recupera todo.
 
 Si el servidor usa Nginx en lugar de Apache, los `.htaccess` no funcionan: hay que impedir a mano la ejecución de PHP en `/uploads/` y el acceso a los `.sql` y `.json` de `/api/`.
 
