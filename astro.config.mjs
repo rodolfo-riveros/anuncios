@@ -39,7 +39,7 @@ const prepararDist = {
       const ht = new URL('.htaccess', dir);
       const txt = await readFile(ht, 'utf8');
       if (!txt.includes('#CSP#')) throw new Error('Falta la marca #CSP# en public/.htaccess');
-      await writeFile(ht, txt.replace('#CSP#', `Header setifempty Content-Security-Policy "${csp}"`));
+      await writeFile(ht, txt.replace('#CSP#', `Header set Content-Security-Policy "${csp}"`));
     },
   },
 };
