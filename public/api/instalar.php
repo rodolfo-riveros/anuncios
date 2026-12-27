@@ -19,43 +19,15 @@ function yaInstalado(): bool
     }
 }
 
-function cargarDemo(): void
-{
-    $d = leerJson('demo.json');
-    $dist = q('SELECT nombre, id FROM distritos')->fetchAll(PDO::FETCH_KEY_PAIR);
-    $hace = fn (int $s) => date('Y-m-d H:i:s', time() - $s);
-    foreach ($d['anuncios'] as $a) {
-        insertar('anuncios', [
-            'id' => $a['id'], 'categoria' => $a['cat'], 'distrito_id' => $dist[$a['distrito']], 'titulo' => $a['titulo'], 'descripcion' => $a['desc'],
-            'precio' => $a['precio'], 'moneda' => $a['moneda'], 'precio_sufijo' => $a['sufijo'], 'precio_nota' => $a['nota'],
-            'etiquetas' => json_encode($a['tags'], JSON_UNESCAPED_UNICODE), 'lat' => $a['lat'], 'lng' => $a['lng'], 'exacto' => $a['exacto'],
-            'estado' => $a['estado'], 'destacado' => $a['top'], 'cliente_nombre' => $a['cliente'], 'cliente_celular' => $a['celular'],
-            'cliente_desde' => $a['desde'], 'cliente_verificado' => 1, 'vistas' => $a['vistas'], 'contactos' => $a['wa'],
-            'creado' => $hace($a['hace']), 'vence' => $hace(-$a['vence']), 'demo' => 1,
-        ]);
-        foreach ($a['fotos'] as $i => [$u, $t]) insertar('anuncio_fotos', ['anuncio_id' => $a['id'], 'orden' => $i, 'url' => $u, 'etiqueta' => $t]);
-        for ($i = 0; $i < 7; $i++) {
-            $t = time() - $i * 86400;
-            insertar('anuncio_vistas', ['anuncio_id' => $a['id'], 'fecha' => date('Y-m-d', $t), 'vistas' => $a['semana'][(int) date('N', $t) - 1]]);
-        }
-    }
-    foreach ($d['solicitudes'] as $s) {
-        insertar('solicitudes', [
-            'id' => $s['id'], 'nombre' => $s['nombre'], 'celular' => $s['celular'], 'categoria' => $s['cat'], 'distrito_id' => $dist[$s['distrito']],
-            'titulo' => $s['titulo'], 'descripcion' => $s['desc'], 'precio' => $s['precio'], 'estado' => $s['estado'], 'nota' => $s['nota'],
-            'anuncio_id' => $s['anuncio'], 'creado' => $hace($s['hace']), 'demo' => 1,
-        ]);
-        foreach ($s['fotos'] as $i => $u) insertar('solicitud_fotos', ['solicitud_id' => $s['id'], 'orden' => $i, 'url' => $u]);
-    }
-    foreach ($d['reportes'] as $r) insertar('reportes', ['anuncio_id' => $r['anuncio'], 'motivo' => $r['motivo'], 'detalle' => $r['detalle'], 'resuelto' => $r['resuelto'], 'creado' => $hace($r['hace']), 'demo' => 1]);
-    foreach ($d['pagos'] as $p) insertar('pagos', ['anuncio_id' => $p['anuncio'], 'concepto' => $p['concepto'], 'metodo' => $p['metodo'], 'monto' => $p['monto'], 'operacion' => $p['op'], 'creado' => $hace($p['hace']), 'demo' => 1]);
-}
-
 $error = '';
+$propia = '';
 $estado = 'form';
 try {
     $c = config();
-    if (strlen((string) ($c['clave_instalacion'] ?? '')) < 12) {
+    // sin clave propia se pide la contraseña de MySQL: solo la conoce el dueño del hosting
+    $propia = (string) ($c['clave_instalacion'] ?? '');
+    $llave = $propia !== '' ? $propia : (string) $c['db_pass'];
+    if (strlen($llave) < ($propia !== '' ? 12 : 8)) {
         throw new ErrorApi('En faro-config.php escribe una "clave_instalacion" de al menos 12 caracteres.', 503);
     }
     if (yaInstalado()) {
@@ -64,9 +36,9 @@ try {
     } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
         crearTablas(); // incluye la tabla de intentos
         if (intentos('instalar', 15) >= 8) throw new ErrorApi('Demasiados intentos. Espera 15 minutos.', 429);
-        if (!hash_equals($c['clave_instalacion'], (string) ($_POST['llave'] ?? ''))) {
+        if (!hash_equals($llave, is_string($_POST['llave'] ?? null) ? $_POST['llave'] : '')) {
             anotarIntento('instalar');
-            throw new ErrorApi('La clave de instalación no coincide con la de faro-config.php.', 403);
+            throw new ErrorApi($propia !== '' ? 'La clave de instalación no coincide con la de faro-config.php.' : 'La contraseña de la base de datos no es correcta.', 403);
         }
         $usuario = texto($_POST, 'usuario', 3, 60, 'El usuario');
         $clave = (string) ($_POST['clave'] ?? '');
@@ -75,7 +47,6 @@ try {
 
         transaccion(function () use ($usuario, $clave) {
             cargarBase();
-            if (!empty($_POST['demo'])) cargarDemo();
             insertar('usuarios', ['usuario' => $usuario, 'clave_hash' => password_hash($clave, PASSWORD_DEFAULT), 'creado' => fecha()]);
             registrar('Instalaste el sitio', 'admin');
         });
@@ -126,11 +97,10 @@ $v = fn (string $k) => htmlspecialchars(is_string($_POST[$k] ?? null) ? $_POST[$
   <h1>Instalar Faro Central</h1>
   <p>Crea las tablas en MySQL y tu usuario de administrador.</p>
   <form method="post" autocomplete="off">
-    <label>Clave de instalación<small>La que escribiste en faro-config.php</small><input type="password" name="llave" required></label>
-    <label>Tu usuario<input name="usuario" value="<?= $v('usuario') ?>" minlength="3" maxlength="60" required></label>
-    <label>Contraseña<small>Mínimo 10 caracteres</small><input type="password" name="clave" minlength="10" maxlength="72" autocomplete="new-password" required></label>
+    <label><?= $propia !== '' ? 'Clave de instalación<small>La que escribiste en faro-config.php</small>' : 'Contraseña de la base de datos<small>La de MySQL en tu hosting, para confirmar que eres el dueño</small>' ?><input type="password" name="llave" required></label>
+    <label>Tu usuario o correo<input name="usuario" value="<?= $v('usuario') ?>" minlength="3" maxlength="60" required></label>
+    <label>Contraseña para el panel<small>Mínimo 10 caracteres</small><input type="password" name="clave" minlength="10" maxlength="72" autocomplete="new-password" required></label>
     <label>Repite la contraseña<input type="password" name="clave2" minlength="10" maxlength="72" autocomplete="new-password" required></label>
-    <label><input type="checkbox" name="demo" value="1"> Cargar anuncios de ejemplo<small>Luego los borras con un clic en Panel → Ajustes.</small></label>
     <button>Instalar</button>
   </form>
 <?php endif ?>

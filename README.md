@@ -22,7 +22,7 @@ Página de anuncios clasificados para el Valle Sagrado (Urubamba, Cusco – Per�
 2. En phpMyAdmin crea la base `faro_central` con cotejamiento `utf8mb4_unicode_ci`.
 3. Copia `public/api/faro-config.example.php` a la raíz del proyecto como `faro-config.php`, complétalo e inventa una `clave_instalacion`.
 4. `npm install` y `npm run dev`.
-5. Abre `http://localhost:4321/api/instalar.php`, crea tu usuario y, si quieres, carga los anuncios de ejemplo.
+5. Abre `http://localhost:4321/api/instalar.php`, crea tu usuario.
 
 La página queda en `http://localhost:4321` y el panel en `http://localhost:4321/admin`.
 Si la carpeta tiene otro nombre, define `API_ORIGIN` (por ejemplo `http://localhost/otra/public`) antes de `npm run dev`.

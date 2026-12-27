@@ -16,7 +16,7 @@ return [
     'db_user' => 'root',
     'db_pass' => '',
 
-    // Inventa una frase larga. Te la pide el instalador una sola vez.
+    // Opcional: frase de 12 letras o más que pide el instalador. Vacía = pide la contraseña de MySQL.
     'clave_instalacion' => '',
 
     // Si el hosting despliega solo desde GitHub, cada despliegue vacía la carpeta pública:
